@@ -92,4 +92,45 @@ describe(Reportes, () => {
     await expect.poll(() => document.body.textContent ?? '').toContain('Cliente Especial Doce');
     expect(document.body.textContent ?? '').not.toContain('FEV-2026-000001');
   });
+
+  it('muestra la pestaña Impuestos y DIAN con IVA real, retenciones estimadas y roadmap DIAN', async () => {
+    TestBed.configureTestingModule({
+      imports: [Reportes],
+      providers: [...provideAllTazyFakes()],
+    });
+
+    TestBed.inject(VentaRepositoryFake).configure([
+      {
+        id: 1,
+        numeroFactura: 'FEV-2026-000001',
+        fechaVenta: '2026-12-04T10:00:00',
+        subtotal: 100000,
+        totalIva: 19000,
+        totalPagado: 119000,
+        metodoPago: 'EFECTIVO',
+        estado: 'COMPLETADA',
+        clienteId: 1,
+        clienteNombre: 'Ana',
+        clienteDocumento: 1053001,
+        empleadoId: 1,
+        empleadoNombre: 'Luis',
+        detalles: [],
+      },
+    ]);
+
+    TestBed.createComponent(Reportes);
+    await expect.poll(() => document.body.textContent ?? '').toContain('FEV-2026-000001');
+
+    const taxTab = Array.from(document.querySelectorAll('[role="tab"]')).find((t) =>
+      t.textContent?.includes('Impuestos y DIAN')
+    ) as HTMLButtonElement;
+    taxTab.click();
+
+    await expect.poll(() => document.body.textContent ?? '').toContain('IVA Generado (Real)');
+    const text = document.body.textContent ?? '';
+    expect(text).toContain('19.000');
+    expect(text).toContain('Retención en la Fuente');
+    expect(text).toContain('ICA Municipal');
+    expect(text).toContain('Integración oficial DIAN desde Backend');
+  });
 });

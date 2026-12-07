@@ -1,8 +1,15 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
+import { AuthService } from './core/auth/auth.service';
+import { getDefaultRouteForRoles } from './common/layout/config/navigation.config';
 import { Layout } from './common/layout/layout';
 
 export const routes: Routes = [
+  {
+    path: 'tienda',
+    loadComponent: () => import('./pages/tienda/tienda').then((m) => m.Tienda),
+  },
   {
     path: 'login',
     canActivate: [guestGuard],
@@ -16,11 +23,16 @@ export const routes: Routes = [
   {
     path: '',
     component: Layout,
-    canActivate: [authGuard],
+    canActivate: [authGuard, roleGuard(['ADMIN', 'VENDEDOR', 'ALMACEN'])],
     children: [
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: '',
+        redirectTo: () => getDefaultRouteForRoles(inject(AuthService).roles()),
+        pathMatch: 'full',
+      },
       {
         path: 'dashboard',
+        canActivate: [roleGuard(['ADMIN', 'ALMACEN'])],
         loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
@@ -29,6 +41,7 @@ export const routes: Routes = [
       },
       {
         path: 'proveedores',
+        canActivate: [roleGuard(['ADMIN', 'ALMACEN'])],
         loadComponent: () => import('./pages/proveedores/proveedores').then((m) => m.Proveedores),
       },
       {
@@ -51,5 +64,8 @@ export const routes: Routes = [
       },
     ],
   },
-  { path: '**', redirectTo: 'dashboard' },
+  {
+    path: '**',
+    redirectTo: () => getDefaultRouteForRoles(inject(AuthService).roles()),
+  },
 ];

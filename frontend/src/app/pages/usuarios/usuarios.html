@@ -1,9 +1,23 @@
 <section class="space-y-6 m3-panel-enter">
   <header class="flex flex-wrap items-center justify-between gap-4">
     <div class="min-w-0">
-      <h1 class="text-xl font-bold tracking-tight text-on-surface sm:text-2xl">Personas y Cuentas</h1>
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-xl font-bold tracking-tight text-on-surface sm:text-2xl">
+          {{ isAdmin() ? 'Personas y Cuentas' : 'Directorio de Clientes' }}
+        </h1>
+        @if (!isAdmin()) {
+          <span class="inline-flex items-center gap-1 rounded-full bg-secondary-container px-2.5 py-0.5 text-xs font-semibold text-on-secondary-container">
+            <span class="material-icons-outlined text-sm" aria-hidden="true">visibility</span>
+            Solo lectura
+          </span>
+        }
+      </div>
       <p class="mt-0.5 text-sm text-on-surface-variant">
-        Administración de clientes, empleados y accesos con roles del sistema.
+        {{
+          isAdmin()
+            ? 'Administración de clientes, empleados y accesos con roles del sistema.'
+            : 'Consulta de clientes registrados · Solo el administrador puede crear, editar o desactivar registros.'
+        }}
       </p>
     </div>
 

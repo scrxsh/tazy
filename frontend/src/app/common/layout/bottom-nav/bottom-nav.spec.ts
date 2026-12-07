@@ -58,6 +58,18 @@ describe(BottomNav, () => {
       )
       .toEqual(['Inicio', 'Prendas', 'Provee.', 'Personas']);
   });
+
+  it('adapta accesos móviles para rol VENDEDOR sin Dashboard ni Proveedores', async () => {
+    mountBottomNav('VENDEDOR');
+
+    await expect
+      .poll(() =>
+        Array.from(document.querySelectorAll('nav[aria-label="Navegación móvil"] a > span:last-child')).map(
+          (el) => el.textContent?.trim() ?? ''
+        )
+      )
+      .toEqual(['Ventas', 'Prendas', 'Personas', 'Reportes']);
+  });
 });
 
 function mountBottomNav(role: 'ADMIN' | 'VENDEDOR' | 'ALMACEN') {

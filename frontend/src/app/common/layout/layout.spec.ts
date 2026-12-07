@@ -46,5 +46,19 @@ describe(Layout, () => {
 
     layoutUi.closeAllOverlays();
     await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
+
+    const chatbotBtn = document.querySelector(
+      'button[aria-label="Abrir asistente virtual Tazy IA"]'
+    ) as HTMLButtonElement;
+    expect(chatbotBtn).not.toBeNull();
+    chatbotBtn.click();
+
+    await expect.poll(() => document.querySelector('#tazy-chatbot-panel')?.textContent ?? '').toContain('Próximamente');
+
+    const closeChatbotBtn = document.querySelector(
+      'button[aria-label="Cerrar asistente virtual"]'
+    ) as HTMLButtonElement;
+    closeChatbotBtn.click();
+    await expect.poll(() => document.querySelector('#tazy-chatbot-panel')).toBeNull();
   });
 });

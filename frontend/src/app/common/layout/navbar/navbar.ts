@@ -6,7 +6,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationsService } from '../../../core/notifications/notifications.service';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { UserPreferencesService } from '../../../core/user/user-preferences.service';
-import { ROUTE_META_MAP } from '../config/navigation.config';
+import { ROUTE_META_MAP, getDefaultRouteForRoles } from '../config/navigation.config';
 import { LayoutUiService } from '../services/layout-ui.service';
 
 @Component({
@@ -25,6 +25,7 @@ export class Navbar {
   protected readonly userPrefs = inject(UserPreferencesService);
 
   protected readonly user = this.auth.user;
+  protected readonly homeRoute = computed(() => getDefaultRouteForRoles(this.auth.roles()));
   protected readonly unreadCount = this.notifications.unreadCount;
   protected readonly notifPrefs = this.notifications.preferences;
 

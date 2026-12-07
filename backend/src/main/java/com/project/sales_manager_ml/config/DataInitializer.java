@@ -9,6 +9,7 @@ import com.project.sales_manager_ml.features.empleados.model.EmpleadoEntity;
 import com.project.sales_manager_ml.features.empleados.repository.EmpleadoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -40,11 +41,12 @@ public class DataInitializer implements ApplicationRunner {
 
     @Override
     @Transactional
-    public void run(ApplicationArguments args) {
+    public void run(@NonNull ApplicationArguments args) {
         Map<RoleName, String> descriptions = Map.of(
                 RoleName.ADMIN, "Administrador total del sistema",
                 RoleName.VENDEDOR, "Gestión de ventas POS, facturación y clientes",
-                RoleName.ALMACEN, "Gestión de inventario, productos y proveedores"
+                RoleName.ALMACEN, "Gestión de inventario, productos y proveedores",
+                RoleName.CLIENTE, "Cliente registrado con acceso a la tienda e-commerce"
         );
 
         for (var entry : descriptions.entrySet()) {

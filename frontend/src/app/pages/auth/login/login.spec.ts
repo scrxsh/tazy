@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Login } from './login';
-import { AuthServiceFake, provideAuthServiceFake } from '../../../testing/repositories.fake';
+import { AuthServiceFake, buildTestUser, provideAuthServiceFake } from '../../../testing/repositories.fake';
 
 describe(Login, () => {
   it('envia credenciales ingresadas al iniciar sesion', async () => {
@@ -32,19 +32,41 @@ describe(Login, () => {
 
     await expect.poll(() => getAlertText()).toContain('Credenciales inválidas');
   });
+
+  it('redirige al vendedor a /ventas al iniciar sesion', async () => {
+    const { authFake, router, fillInput, submitForm } = await mountLogin();
+    authFake.configure({
+      user: buildTestUser({
+        id: 2,
+        username: 'vendedor',
+        email: 'vendedor@tazy.local',
+        roles: ['VENDEDOR'],
+      }),
+    });
+
+    fillInput('Usuario o correo', 'vendedor');
+    fillInput('Contraseña', 'Secret123!');
+    submitForm();
+
+    await expect.poll(() => router.url).toBe('/ventas');
+  });
 });
 
 async function mountLogin() {
   TestBed.configureTestingModule({
     imports: [Login],
     providers: [
-      provideRouter([{ path: 'dashboard', children: [] }]),
+      provideRouter([
+        { path: 'dashboard', children: [] },
+        { path: 'ventas', children: [] },
+      ]),
       ...provideAuthServiceFake(),
     ],
   });
 
   TestBed.createComponent(Login);
   const authFake = TestBed.inject(AuthServiceFake);
+  const router = TestBed.inject(Router);
 
   await expect.poll(() => document.querySelector('form.ng-untouched')).not.toBeNull();
 
@@ -57,6 +79,7 @@ async function mountLogin() {
 
   return {
     authFake,
+    router,
     fillInput: (labelText: string, value: string) => {
       const input = findInputByLabel(labelText);
       input.value = value;

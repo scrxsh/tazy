@@ -66,8 +66,9 @@ public class AuthService {
             throw new BusinessConflictException("El correo electrónico ya está registrado");
         }
 
-        RolEntity rolVendedor = rolRepository.findByNombre(RoleName.VENDEDOR)
-                .orElseThrow(() -> new ResourceNotFoundException("Rol VENDEDOR no inicializado"));
+        RoleName targetRole = request.rol() == RoleName.CLIENTE ? RoleName.CLIENTE : RoleName.VENDEDOR;
+        RolEntity rolAsignado = rolRepository.findByNombre(targetRole)
+                .orElseThrow(() -> new ResourceNotFoundException("Rol " + targetRole + " no inicializado"));
 
         UsuarioEntity nuevo = UsuarioEntity.builder()
                 .username(username)
@@ -75,7 +76,7 @@ public class AuthService {
                 .passwordHash(passwordEncoder.encode(request.password()))
                 .activo(true)
                 .cuentaBloqueada(false)
-                .roles(Set.of(rolVendedor))
+                .roles(Set.of(rolAsignado))
                 .build();
 
         UsuarioEntity guardado = usuarioRepository.save(nuevo);

@@ -7,7 +7,7 @@ Sistema web de gestión comercial, inventario, punto de venta (POS), facturació
 - `master`: Implementación principal full-stack (**Spring Boot 4.2.0 / Java 25** + **Angular 21 / Tailwind CSS 4**).
 - `tazy-rust`: Rama reservada para la futura evaluación y migración a aplicación de escritorio en Rust (ver [`docs/rust-migration.md`](docs/rust-migration.md)).
 
----
+
 
 ## Stack tecnológico
 
@@ -16,7 +16,7 @@ Sistema web de gestión comercial, inventario, punto de venta (POS), facturació
 | **Backend** | Java 25, Spring Boot 4.2.0, Spring Security 7 + JJWT 0.12.6 (JWT/RBAC), Spring Data JPA, MySQL 8+, JasperReports 7.0.2 (PDF), DeepLearning4j 1.0.0-M2.1 (ML), Spring Boot Test + Spring Security Test |
 | **Frontend** | Angular 21.1 (SSR + Signals), Tailwind CSS 4.1 (tokens Material Design 3 propios, sin librerías UI externas), Chart.js 4.6, TypeScript 5.9, Vitest 4 + jsdom |
 
----
+
 
 ## Estructura del proyecto
 
@@ -57,7 +57,7 @@ tazy/
     └── seed-curl.sh                    # Carga de datos de prueba vía API REST
 ```
 
----
+
 
 ## Arquitectura y funcionalidades principales
 
@@ -73,7 +73,7 @@ tazy/
 - **Angular 21 con SSR, Signals y Material Design 3 en Tailwind CSS 4:** Tokens M3 completos (tema claro y oscuro persistente), navegación adaptativa (rail, drawer y barra inferior móvil) y diálogos nativos `<dialog>` sin dependencias UI externas.
 - **Vistas conectadas al API:** Auth (Login/Registro), Dashboard (KPIs y alertas de stock), Productos (con carga y previsualización de imágenes), Proveedores, Ventas / POS con descarga de factura PDF, Usuarios (Clientes, Empleados y Roles), Analítica ML y Reportes CSV/PDF.
 
----
+
 
 ## Puesta en marcha local
 
@@ -119,7 +119,7 @@ npm run build
 npm run serve:ssr:tazy
 ```
 
----
+
 
 ## Documentación y utilidades
 

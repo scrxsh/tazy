@@ -11,7 +11,7 @@
   >
     @if (!isCollapsed()) {
       <a
-        routerLink="/dashboard"
+        [routerLink]="homeRoute()"
         class="flex items-center gap-2.5 rounded-2xl px-1.5 py-1 text-on-surface hover:bg-surface-container-high transition-colors min-w-0"
       >
         <span
@@ -69,6 +69,20 @@
   </nav>
 
   <div class="border-t border-outline-variant p-3 space-y-1">
+    <a
+      routerLink="/tienda"
+      [title]="isCollapsed() ? 'Tienda' : ''"
+      class="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+      [class.justify-center]="isCollapsed()"
+      [class.px-0]="isCollapsed()"
+      aria-label="Ver tienda pública"
+    >
+      <span class="material-icons-outlined text-xl shrink-0" aria-hidden="true">storefront</span>
+      @if (!isCollapsed()) {
+        <span class="truncate">Ver Tienda</span>
+      }
+    </a>
+
     <button
       type="button"
       (click)="openSupport()"

@@ -1,17 +1,32 @@
 <section class="space-y-6 m3-panel-enter">
-  <header class="flex flex-wrap items-center justify-between gap-4">
-    <div class="min-w-0">
-      <h1 class="text-xl font-bold tracking-tight text-on-surface sm:text-2xl">Resumen Comercial</h1>
-      <p class="mt-0.5 text-sm text-on-surface-variant">
-        Métricas en tiempo real de ventas, ingresos e inventario textil.
+  <!-- Encabezado Ejecutivo BI: Pregunta de decisión + Owner + Freshness -->
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0 space-y-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-xl font-bold tracking-tight text-on-surface sm:text-2xl">Tablero Ejecutivo BI</h1>
+        <span class="inline-flex items-center gap-1 rounded-full bg-primary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-primary-container">
+          <span class="material-icons-outlined text-xs" aria-hidden="true">analytics</span>
+          Owner: Administración
+        </span>
+      </div>
+      <p class="text-sm text-on-surface-variant">
+        ¿Dónde se concentran los ingresos, el ticket promedio y el riesgo de stock para priorizar reposición?
       </p>
+      @if (lastUpdatedAt(); as updated) {
+        <p class="text-[11px] text-on-surface-variant">
+          Corte actualizado: <span class="font-semibold tabular-nums">{{ updated | date: 'dd/MM/yyyy HH:mm' }}</span>
+          @if (!loading()) {
+            · {{ kpisBi().operacionesEnCorte }} operaciones en vista
+          }
+        </p>
+      }
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
       <button
         type="button"
         (click)="cargarResumen()"
-        class="inline-flex min-h-10 items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-4 text-sm font-medium text-on-surface hover:bg-surface-container-high"
+        class="inline-flex min-h-10 items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-4 text-sm font-medium text-on-surface hover:bg-surface-container-high cursor-pointer"
       >
         <span class="material-icons-outlined text-lg" aria-hidden="true">refresh</span>
         <span>Actualizar</span>
@@ -29,11 +44,11 @@
   </header>
 
   @if (loading()) {
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true" aria-label="Cargando métricas">
-      @for (i of [1, 2, 3, 4]; track i) {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Cargando métricas BI">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
         <div class="h-28 rounded-2xl bg-surface-container-low p-5">
-          <div class="h-3 w-24 rounded bg-surface-container-highest"></div>
-          <div class="mt-4 h-7 w-32 rounded bg-surface-container-highest"></div>
+          <div class="h-3 w-28 rounded bg-surface-container-highest"></div>
+          <div class="mt-4 h-7 w-36 rounded bg-surface-container-highest"></div>
         </div>
       }
     </div>
@@ -43,67 +58,222 @@
       <button
         type="button"
         (click)="cargarResumen()"
-        class="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-error px-4 text-sm font-semibold text-on-error"
+        class="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-error px-4 text-sm font-semibold text-on-error cursor-pointer"
       >
         Reintentar
       </button>
     </div>
   } @else if (resumen(); as data) {
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <article class="rounded-2xl bg-surface-container-low p-5">
-        <div class="flex items-center justify-between text-on-surface-variant">
-          <span class="text-xs font-semibold uppercase tracking-wider">Ingresos totales</span>
+    <!-- Barra superior de filtros BI -->
+    <section
+      aria-label="Filtros de análisis BI"
+      class="grid grid-cols-1 gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end lg:justify-between"
+    >
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-1 lg:flex-wrap lg:items-end">
+        <div class="min-w-0 lg:w-44">
+          <label for="bi-periodo" class="mb-1 block text-xs font-semibold text-on-surface-variant">Periodo</label>
+          <select
+            id="bi-periodo"
+            [ngModel]="filtroPeriodo()"
+            (ngModelChange)="filtroPeriodo.set($event)"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm text-on-surface"
+          >
+            <option value="all">Todo el histórico</option>
+            <option value="month">Mes actual</option>
+            <option value="7d">Últimos 7 días</option>
+            <option value="30d">Últimos 30 días</option>
+            <option value="90d">Últimos 90 días</option>
+          </select>
+        </div>
+
+        <div class="min-w-0 lg:w-44">
+          <label for="bi-metodo" class="mb-1 block text-xs font-semibold text-on-surface-variant">Método de pago</label>
+          <select
+            id="bi-metodo"
+            [ngModel]="filtroMetodoPago()"
+            (ngModelChange)="filtroMetodoPago.set($event)"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm text-on-surface"
+          >
+            <option value="">Todos los métodos</option>
+            @for (m of metodosPagoOptions; track m.id) {
+              <option [value]="m.id">{{ m.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="min-w-0 lg:w-48">
+          <label for="bi-vendedor" class="mb-1 block text-xs font-semibold text-on-surface-variant">Vendedor</label>
+          <select
+            id="bi-vendedor"
+            [ngModel]="filtroEmpleado()"
+            (ngModelChange)="filtroEmpleado.set($event)"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm text-on-surface"
+          >
+            <option value="">Todo el equipo</option>
+            @for (vendedor of vendedoresDisponibles(); track vendedor) {
+              <option [value]="vendedor">{{ vendedor }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="min-w-0 lg:w-40">
+          <label for="bi-estado" class="mb-1 block text-xs font-semibold text-on-surface-variant">Estado</label>
+          <select
+            id="bi-estado"
+            [ngModel]="filtroEstado()"
+            (ngModelChange)="filtroEstado.set($event)"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm text-on-surface"
+          >
+            <option value="COMPLETADA">Completadas</option>
+            <option value="">Todas</option>
+            <option value="ANULADA">Anuladas</option>
+          </select>
+        </div>
+      </div>
+
+      @if (hasActiveFilters()) {
+        <button
+          type="button"
+          (click)="limpiarFiltros()"
+          class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-lowest px-4 text-xs font-semibold text-on-surface hover:bg-surface-container-high cursor-pointer"
+        >
+          <span class="material-icons-outlined text-base" aria-hidden="true">filter_alt_off</span>
+          <span>Limpiar filtros</span>
+        </button>
+      }
+    </section>
+
+    <!-- Franja de 6 KPIs BI (Lagging + Leading) -->
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <article class="rounded-2xl border border-outline-variant bg-surface-container-low p-5">
+        <div class="flex items-center justify-between gap-2 text-on-surface-variant">
+          <span class="text-xs font-semibold uppercase tracking-wider">Ingresos netos · Lagging</span>
           <span class="material-icons-outlined text-primary" aria-hidden="true">payments</span>
         </div>
-        <p class="mt-3 text-2xl font-bold tabular-nums text-on-surface">{{ formatCop(data.ingresosTotales) }}</p>
-        <p class="mt-1 text-xs text-on-surface-variant">Mes actual: {{ formatCop(data.ingresosMes) }}</p>
+        <p class="mt-2.5 text-2xl font-bold tabular-nums text-on-surface">{{ formatCop(kpisBi().ingresosNetos) }}</p>
+        <p class="mt-1 text-xs text-on-surface-variant">
+          Mes actual: {{ formatCop(data.ingresosMes) }}
+          @if (kpisBi().totalIva > 0) {
+            · IVA {{ formatCop(kpisBi().totalIva) }}
+          }
+        </p>
       </article>
 
-      <article class="rounded-2xl bg-surface-container-low p-5">
-        <div class="flex items-center justify-between text-on-surface-variant">
-          <span class="text-xs font-semibold uppercase tracking-wider">Ventas completadas</span>
-          <span class="material-icons-outlined text-primary" aria-hidden="true">receipt</span>
+      <article class="rounded-2xl border border-outline-variant bg-surface-container-low p-5">
+        <div class="flex items-center justify-between gap-2 text-on-surface-variant">
+          <span class="text-xs font-semibold uppercase tracking-wider">Ticket promedio (AOV) · Lagging</span>
+          <span class="material-icons-outlined text-primary" aria-hidden="true">receipt_long</span>
         </div>
-        <p class="mt-3 text-2xl font-bold tabular-nums text-on-surface">{{ data.ventasTotales }}</p>
-        <p class="mt-1 text-xs text-on-surface-variant">Hoy: {{ data.ventasHoy }} registradas</p>
+        <p class="mt-2.5 text-2xl font-bold tabular-nums text-on-surface">{{ formatCop(kpisBi().ticketPromedio) }}</p>
+        <p class="mt-1 text-xs text-on-surface-variant">
+          {{ kpisBi().completedCount }} ventas completadas · Hoy: {{ data.ventasHoy }}
+        </p>
       </article>
 
-      <article class="rounded-2xl bg-surface-container-low p-5">
-        <div class="flex items-center justify-between text-on-surface-variant">
-          <span class="text-xs font-semibold uppercase tracking-wider">Catálogo y clientes</span>
-          <span class="material-icons-outlined text-secondary" aria-hidden="true">inventory_2</span>
+      <article class="rounded-2xl border border-outline-variant bg-surface-container-low p-5">
+        <div class="flex items-center justify-between gap-2 text-on-surface-variant">
+          <span class="text-xs font-semibold uppercase tracking-wider">Unidades y UPT · Lagging</span>
+          <span class="material-icons-outlined text-tertiary" aria-hidden="true">shopping_bag</span>
         </div>
-        <p class="mt-3 text-2xl font-bold tabular-nums text-on-surface">{{ data.productosActivos }} prendas</p>
-        <p class="mt-1 text-xs text-on-surface-variant">{{ data.clientesActivos }} clientes activos</p>
+        <p class="mt-2.5 text-2xl font-bold tabular-nums text-on-surface">
+          {{ kpisBi().unidadesVendidas }} uds
+        </p>
+        <p class="mt-1 text-xs text-on-surface-variant">
+          UPT: {{ kpisBi().unidadesPorTicket.toFixed(1) }} prendas/ticket · {{ data.productosActivos }} SKU activos
+        </p>
       </article>
 
       <article
-        class="rounded-2xl p-5"
-        [class]="data.stockBajoCount > 0 ? 'bg-warning-container text-on-warning-container' : 'bg-success-container text-on-success-container'"
+        class="rounded-2xl border p-5"
+        [class]="
+          kpisBi().tasaAnulacion > 10
+            ? 'border-error/30 bg-error-container text-on-error-container'
+            : 'border-outline-variant bg-surface-container-low text-on-surface'
+        "
       >
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider">Alertas de stock</span>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider opacity-85">Efectividad POS · Leading</span>
+          <span class="material-icons-outlined" aria-hidden="true">
+            {{ kpisBi().tasaAnulacion > 10 ? 'report_problem' : 'verified' }}
+          </span>
+        </div>
+        <p class="mt-2.5 text-2xl font-bold tabular-nums">{{ kpisBi().tasaEfectividad.toFixed(1) }}%</p>
+        <p class="mt-1 text-xs opacity-85">
+          Anuladas: {{ kpisBi().anuladasCount }} ({{ kpisBi().tasaAnulacion.toFixed(1) }}%)
+        </p>
+      </article>
+
+      <article
+        class="rounded-2xl border p-5"
+        [class]="
+          data.stockBajoCount > 0
+            ? 'border-warning/30 bg-warning-container text-on-warning-container'
+            : 'border-success/30 bg-success-container text-on-success-container'
+        "
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider">Riesgo y valor de stock · Leading</span>
           <span class="material-icons-outlined" aria-hidden="true">
             {{ data.stockBajoCount > 0 ? 'warning_amber' : 'check_circle' }}
           </span>
         </div>
-        <p class="mt-3 text-2xl font-bold tabular-nums">{{ data.stockBajoCount }}</p>
+        <p class="mt-2.5 text-2xl font-bold tabular-nums">{{ data.stockBajoCount }} alertas</p>
         <p class="mt-1 text-xs opacity-90">
-          {{ data.stockBajoCount > 0 ? 'Prendas en mínimo o agotadas' : 'Inventario saludable' }}
+          Valorización: {{ formatCop(kpisBi().valorInventario) }} ({{ kpisBi().unidadesEnStock }} uds)
+        </p>
+      </article>
+
+      <article class="rounded-2xl border border-outline-variant bg-surface-container-low p-5">
+        <div class="flex items-center justify-between gap-2 text-on-surface-variant">
+          <span class="text-xs font-semibold uppercase tracking-wider">Recurrencia clientes · Leading</span>
+          <span class="material-icons-outlined text-secondary" aria-hidden="true">groups</span>
+        </div>
+        <p class="mt-2.5 text-2xl font-bold tabular-nums text-on-surface">
+          {{ kpisBi().tasaRecurrencia.toFixed(0) }}%
+        </p>
+        <p class="mt-1 text-xs text-on-surface-variant">
+          {{ kpisBi().clientesRecurrentes }} recurrentes de {{ kpisBi().clientesConCompra }} compradores ({{ data.clientesActivos }} activos)
         </p>
       </article>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <!-- Fila 1 de Gráficas BI -->
+    <div class="grid gap-5 lg:grid-cols-3">
       <article class="lg:col-span-2 min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold text-on-surface">Evolución de facturación</h2>
+            <h2 class="text-base font-bold text-on-surface">Evolución temporal de desempeño</h2>
             <p class="text-xs text-on-surface-variant">{{ salesTrendChart().subtitle }}</p>
           </div>
-          <span class="rounded-full bg-primary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-primary-container">
-            COP
-          </span>
+          <div role="group" aria-label="Métrica de evolución" class="inline-flex rounded-full border border-outline-variant bg-surface-container p-0.5 text-xs">
+            <button
+              type="button"
+              (click)="trendMetric.set('ingresos')"
+              [attr.aria-pressed]="trendMetric() === 'ingresos'"
+              class="rounded-full px-3 py-1 font-semibold transition-colors cursor-pointer"
+              [class]="trendMetric() === 'ingresos' ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface'"
+            >
+              Ingresos
+            </button>
+            <button
+              type="button"
+              (click)="trendMetric.set('ticket')"
+              [attr.aria-pressed]="trendMetric() === 'ticket'"
+              class="rounded-full px-3 py-1 font-semibold transition-colors cursor-pointer"
+              [class]="trendMetric() === 'ticket' ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface'"
+            >
+              Ticket prom.
+            </button>
+            <button
+              type="button"
+              (click)="trendMetric.set('operaciones')"
+              [attr.aria-pressed]="trendMetric() === 'operaciones'"
+              class="rounded-full px-3 py-1 font-semibold transition-colors cursor-pointer"
+              [class]="trendMetric() === 'operaciones' ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface'"
+            >
+              Operaciones
+            </button>
+          </div>
         </div>
 
         @if (salesTrendChart().labels.length > 0) {
@@ -111,24 +281,43 @@
             type="line"
             [labels]="salesTrendChart().labels"
             [datasets]="salesTrendChart().datasets"
-            [currencyFormat]="true"
+            [currencyFormat]="salesTrendChart().isCurrency"
             heightClass="h-64"
-            ariaLabel="Gráfica de evolución de ingresos por ventas"
+            ariaLabel="Gráfica de evolución temporal de ventas"
           />
         } @else {
           <div class="flex h-64 items-center justify-center rounded-xl bg-surface-container text-sm text-on-surface-variant">
-            Registra ventas completadas para visualizar la tendencia.
+            Sin operaciones suficientes para graficar este corte.
           </div>
         }
       </article>
 
       <article class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
-        <div class="mb-4 flex items-center justify-between gap-2">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-on-surface">Métodos de pago</h2>
-            <p class="text-xs text-on-surface-variant">Distribución de ventas completadas</p>
+            <h2 class="text-base font-bold text-on-surface">Mix de métodos de pago</h2>
+            <p class="text-xs text-on-surface-variant">Participación en el corte</p>
           </div>
-          <span class="material-icons-outlined text-primary" aria-hidden="true">donut_large</span>
+          <div role="group" aria-label="Métrica de pagos" class="inline-flex rounded-full border border-outline-variant bg-surface-container p-0.5 text-[11px]">
+            <button
+              type="button"
+              (click)="paymentMetric.set('ingresos')"
+              [attr.aria-pressed]="paymentMetric() === 'ingresos'"
+              class="rounded-full px-2.5 py-1 font-semibold transition-colors cursor-pointer"
+              [class]="paymentMetric() === 'ingresos' ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant'"
+            >
+              COP
+            </button>
+            <button
+              type="button"
+              (click)="paymentMetric.set('operaciones')"
+              [attr.aria-pressed]="paymentMetric() === 'operaciones'"
+              class="rounded-full px-2.5 py-1 font-semibold transition-colors cursor-pointer"
+              [class]="paymentMetric() === 'operaciones' ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant'"
+            >
+              #
+            </button>
+          </div>
         </div>
 
         @if (paymentMethodChart().labels.length > 0) {
@@ -136,6 +325,7 @@
             type="doughnut"
             [labels]="paymentMethodChart().labels"
             [datasets]="paymentMethodChart().datasets"
+            [currencyFormat]="paymentMethodChart().isCurrency"
             heightClass="h-64"
             ariaLabel="Gráfica circular de métodos de pago"
           />
@@ -147,73 +337,211 @@
       </article>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-3">
-      <div class="lg:col-span-2 min-w-0 rounded-2xl bg-surface-container-lowest border border-outline-variant overflow-hidden">
-        <div class="flex items-center justify-between gap-2 border-b border-outline-variant px-4 py-3.5 sm:px-5 sm:py-4">
-          <h2 class="text-base font-bold text-on-surface">Últimas ventas</h2>
-          @if (canSell()) {
-            <a routerLink="/ventas" class="shrink-0 text-xs font-semibold text-primary hover:underline">Ver historial</a>
-          }
+    <!-- Fila 2 de Gráficas BI (Segmentos: Vendedor, Categoría, Prendas) -->
+    <div class="grid gap-5 lg:grid-cols-3">
+      <article class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
+        <div class="mb-3">
+          <h2 class="text-base font-bold text-on-surface">Desempeño por vendedor</h2>
+          <p class="text-xs text-on-surface-variant">Facturación neta por colaborador</p>
         </div>
-        <div class="divide-y divide-outline-variant sm:hidden">
-          @for (v of data.ultimasVentas; track v.id) {
-            <div class="flex items-center justify-between gap-3 p-4">
-              <div class="min-w-0 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-sm font-bold tabular-nums text-on-surface">{{ v.numeroFactura }}</span>
-                  <span
-                    class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                    [class]="
-                      v.estado === 'COMPLETADA'
-                        ? 'bg-success-container text-on-success-container'
-                        : 'bg-error-container text-on-error-container'
-                    "
-                  >
-                    {{ v.estado }}
-                  </span>
-                </div>
-                <p class="truncate text-xs font-medium text-on-surface">{{ v.clienteNombre }}</p>
-                <p class="text-[11px] text-on-surface-variant">{{ v.fechaVenta | date: 'dd/MM/yy HH:mm' }}</p>
+        @if (salesByEmployeeChart().labels.length > 0) {
+          <app-m3-chart
+            type="bar"
+            [horizontal]="true"
+            [labels]="salesByEmployeeChart().labels"
+            [datasets]="salesByEmployeeChart().datasets"
+            [currencyFormat]="true"
+            heightClass="h-56"
+            ariaLabel="Gráfica de facturación por vendedor"
+          />
+        } @else {
+          <div class="flex h-56 items-center justify-center rounded-xl bg-surface-container text-sm text-on-surface-variant">
+            Sin ventas atribuidas por vendedor en este corte.
+          </div>
+        }
+      </article>
+
+      <article class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
+        <div class="mb-3">
+          <h2 class="text-base font-bold text-on-surface">Categorías textiles</h2>
+          <p class="text-xs text-on-surface-variant">{{ categoryChart().subtitle }}</p>
+        </div>
+        @if (categoryChart().labels.length > 0) {
+          <app-m3-chart
+            type="bar"
+            [labels]="categoryChart().labels"
+            [datasets]="categoryChart().datasets"
+            [currencyFormat]="true"
+            heightClass="h-56"
+            ariaLabel="Gráfica de barras por categoría textil"
+          />
+        } @else {
+          <div class="flex h-56 items-center justify-center rounded-xl bg-surface-container text-sm text-on-surface-variant">
+            Sin categorías disponibles para graficar.
+          </div>
+        }
+      </article>
+
+      <article class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-on-surface">Top prendas vendidas</h2>
+            <p class="text-xs text-on-surface-variant">Ranking del corte actual</p>
+          </div>
+          <div role="group" aria-label="Métrica de prendas" class="inline-flex rounded-full border border-outline-variant bg-surface-container p-0.5 text-[11px]">
+            <button
+              type="button"
+              (click)="topProductMetric.set('ingresos')"
+              [attr.aria-pressed]="topProductMetric() === 'ingresos'"
+              class="rounded-full px-2.5 py-1 font-semibold transition-colors cursor-pointer"
+              [class]="topProductMetric() === 'ingresos' ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant'"
+            >
+              COP
+            </button>
+            <button
+              type="button"
+              (click)="topProductMetric.set('unidades')"
+              [attr.aria-pressed]="topProductMetric() === 'unidades'"
+              class="rounded-full px-2.5 py-1 font-semibold transition-colors cursor-pointer"
+              [class]="topProductMetric() === 'unidades' ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant'"
+            >
+              Uds
+            </button>
+          </div>
+        </div>
+        @if (topProductsChart().labels.length > 0) {
+          <app-m3-chart
+            type="bar"
+            [horizontal]="true"
+            [labels]="topProductsChart().labels"
+            [datasets]="topProductsChart().datasets"
+            [currencyFormat]="topProductsChart().isCurrency"
+            heightClass="h-56"
+            ariaLabel="Gráfica de barras de prendas más vendidas"
+          />
+        } @else {
+          <div class="flex h-56 items-center justify-center rounded-xl bg-surface-container text-sm text-on-surface-variant">
+            Sin rotación de prendas en este corte.
+          </div>
+        }
+      </article>
+    </div>
+
+    <!-- Entidades más relevantes: Clientes, Proveedores y Empleados -->
+    <div class="grid gap-5 lg:grid-cols-3">
+      <section class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="material-icons-outlined text-primary" aria-hidden="true">person_pin</span>
+            <h2 class="text-base font-bold text-on-surface">Clientes más relevantes</h2>
+          </div>
+          <a routerLink="/usuarios" class="text-xs font-semibold text-primary hover:underline">Ver todos</a>
+        </div>
+        <ul class="divide-y divide-outline-variant">
+          @for (cli of clientesRelevantes(); track cli.id) {
+            <li class="flex items-center justify-between gap-3 py-2.5 text-sm first:pt-1 last:pb-1">
+              <div class="min-w-0">
+                <p class="truncate font-semibold text-on-surface">{{ cli.nombre }}</p>
+                <p class="text-xs text-on-surface-variant">
+                  @if (cli.compras > 0) {
+                    {{ cli.compras }} compra(s) · AOV {{ formatCop(cli.ticketPromedio) }}
+                  } @else {
+                    Cliente registrado en directorio
+                  }
+                </p>
               </div>
-              <div class="flex shrink-0 flex-col items-end gap-1">
-                <span class="text-sm font-bold tabular-nums text-primary">{{ formatCop(v.totalPagado) }}</span>
-                <button
-                  type="button"
-                  [disabled]="downloadingId() === v.id"
-                  (click)="descargarFactura(v.id, v.numeroFactura)"
-                  class="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary hover:bg-primary-container"
-                  [attr.aria-label]="'Descargar factura PDF ' + v.numeroFactura"
-                >
-                  <span class="material-icons-outlined text-lg" aria-hidden="true">picture_as_pdf</span>
-                </button>
-              </div>
-            </div>
+              <span class="shrink-0 font-bold tabular-nums text-primary">
+                {{ cli.totalGastado > 0 ? formatCop(cli.totalGastado) : 'Activo' }}
+              </span>
+            </li>
           } @empty {
-            <p class="px-4 py-8 text-center text-sm text-on-surface-variant">Aún no hay ventas registradas.</p>
+            <li class="py-6 text-center text-sm text-on-surface-variant">Sin clientes relevantes en el corte.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="material-icons-outlined text-secondary" aria-hidden="true">local_shipping</span>
+            <h2 class="text-base font-bold text-on-surface">Proveedores más relevantes</h2>
+          </div>
+          <a routerLink="/proveedores" class="text-xs font-semibold text-primary hover:underline">Gestionar</a>
+        </div>
+        <ul class="divide-y divide-outline-variant">
+          @for (prov of proveedoresRelevantes(); track prov.id) {
+            <li class="flex items-center justify-between gap-3 py-2.5 text-sm first:pt-1 last:pb-1">
+              <div class="min-w-0">
+                <p class="truncate font-semibold text-on-surface">{{ prov.nombreEmpresa }}</p>
+                <p class="truncate text-xs text-on-surface-variant">
+                  {{ prov.encargado }} · {{ prov.productosCount }} ref. ({{ prov.unidadesStock }} uds)
+                </p>
+              </div>
+              <span class="shrink-0 font-bold tabular-nums text-on-surface">
+                {{ formatCop(prov.valorStock) }}
+              </span>
+            </li>
+          } @empty {
+            <li class="py-6 text-center text-sm text-on-surface-variant">Sin proveedores asociados todavía.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="material-icons-outlined text-tertiary" aria-hidden="true">badge</span>
+            <h2 class="text-base font-bold text-on-surface">Empleados más relevantes</h2>
+          </div>
+          @if (isAdmin()) {
+            <a routerLink="/usuarios" class="text-xs font-semibold text-primary hover:underline">Ver equipo</a>
           }
         </div>
-        <div class="hidden sm:block overflow-x-auto">
-          <table class="min-w-full text-left text-sm">
-            <thead class="bg-surface-container-low text-xs uppercase tracking-wider text-on-surface-variant">
-              <tr>
-                <th class="px-4 py-3 font-semibold">Factura</th>
-                <th class="px-4 py-3 font-semibold">Cliente</th>
-                <th class="px-4 py-3 font-semibold">Fecha</th>
-                <th class="px-4 py-3 font-semibold">Total</th>
-                <th class="px-4 py-3 font-semibold">Estado</th>
-                <th class="px-4 py-3 text-right font-semibold">PDF</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-outline-variant">
-              @for (v of data.ultimasVentas; track v.id) {
-                <tr class="hover:bg-surface-container-low/60">
-                  <td class="px-4 py-3 font-semibold tabular-nums">{{ v.numeroFactura }}</td>
-                  <td class="px-4 py-3">{{ v.clienteNombre }}</td>
-                  <td class="px-4 py-3 text-on-surface-variant">{{ v.fechaVenta | date: 'dd/MM/yy HH:mm' }}</td>
-                  <td class="px-4 py-3 font-semibold tabular-nums">{{ formatCop(v.totalPagado) }}</td>
-                  <td class="px-4 py-3">
+        <ul class="divide-y divide-outline-variant">
+          @for (emp of empleadosRelevantes(); track emp.id) {
+            <li class="flex items-center justify-between gap-3 py-2.5 text-sm first:pt-1 last:pb-1">
+              <div class="min-w-0">
+                <p class="truncate font-semibold text-on-surface">{{ emp.nombre }}</p>
+                <p class="truncate text-xs text-on-surface-variant">
+                  {{ emp.cargo }}
+                  @if (emp.ventasCount > 0) {
+                    · {{ emp.ventasCount }} ventas · AOV {{ formatCop(emp.ticketPromedio) }}
+                  }
+                </p>
+              </div>
+              <span class="shrink-0 font-bold tabular-nums text-primary">
+                {{ emp.totalFacturado > 0 ? formatCop(emp.totalFacturado) : 'Activo' }}
+              </span>
+            </li>
+          } @empty {
+            <li class="py-6 text-center text-sm text-on-surface-variant">Sin desempeño comercial registrado.</li>
+          }
+        </ul>
+      </section>
+    </div>
+
+    <!-- Franja operativa inferior: Últimas ventas compactas + Balance fiscal/tallas | Cola de acción BI & Stock crítico -->
+    <div class="grid items-start gap-5 lg:grid-cols-2">
+      <div class="min-w-0 space-y-5">
+        <section class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-lowest overflow-hidden">
+          <div class="flex items-center justify-between gap-2 border-b border-outline-variant px-4 py-3 sm:px-5">
+            <div>
+              <h2 class="text-base font-bold text-on-surface">Últimas ventas</h2>
+              <p class="text-xs text-on-surface-variant">Vista compacta de las 5 operaciones recientes</p>
+            </div>
+            @if (canSell()) {
+              <a routerLink="/ventas" class="shrink-0 text-xs font-semibold text-primary hover:underline">Ver historial</a>
+            }
+          </div>
+
+          <ul class="divide-y divide-outline-variant">
+            @for (v of ultimasVentasCompactas(); track v.id) {
+              <li class="flex items-center justify-between gap-3 px-4 py-2 text-sm hover:bg-surface-container-low/60 sm:px-5">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-bold tabular-nums text-on-surface">{{ v.numeroFactura }}</span>
                     <span
-                      class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold"
                       [class]="
                         v.estado === 'COMPLETADA'
                           ? 'bg-success-container text-on-success-container'
@@ -222,81 +550,141 @@
                     >
                       {{ v.estado }}
                     </span>
-                  </td>
-                  <td class="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      [disabled]="downloadingId() === v.id"
-                      (click)="descargarFactura(v.id, v.numeroFactura)"
-                      class="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary hover:bg-primary-container"
-                      [attr.aria-label]="'Descargar factura PDF ' + v.numeroFactura"
-                    >
-                      <span class="material-icons-outlined text-lg" aria-hidden="true">picture_as_pdf</span>
-                    </button>
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="6" class="px-4 py-10 text-center text-sm text-on-surface-variant">
-                    Aún no hay ventas registradas.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="min-w-0 space-y-6">
-        <section class="rounded-2xl bg-surface-container-low p-5">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-base font-bold text-on-surface">Stock crítico</h2>
-            <a routerLink="/productos" class="text-xs font-semibold text-primary hover:underline">Gestionar</a>
-          </div>
-          <ul class="space-y-2.5">
-            @for (p of data.productosStockBajo.slice(0, 5); track p.id) {
-              <li class="flex items-center justify-between gap-2 rounded-xl bg-surface-container-lowest px-3 py-2.5 text-sm">
-                <div class="min-w-0">
-                  <p class="truncate font-semibold text-on-surface">{{ p.nombre }}</p>
-                  <p class="text-xs text-on-surface-variant">Talla {{ p.talla }} · {{ p.sku }}</p>
+                  </div>
+                  <p class="truncate text-xs text-on-surface-variant">
+                    {{ v.clienteNombre }} · {{ v.metodoPago }} · {{ v.fechaVenta | date: 'dd/MM HH:mm' }}
+                  </p>
                 </div>
-                <span class="shrink-0 rounded-full bg-warning-container px-2.5 py-0.5 text-xs font-bold text-on-warning-container">
-                  {{ p.stock }} uds
-                </span>
+                <div class="flex shrink-0 items-center gap-2">
+                  <span class="font-bold tabular-nums text-primary">{{ formatCop(v.totalPagado) }}</span>
+                  <button
+                    type="button"
+                    [disabled]="downloadingId() === v.id"
+                    (click)="descargarFactura(v.id, v.numeroFactura)"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary hover:bg-primary-container cursor-pointer"
+                    [attr.aria-label]="'Descargar factura PDF ' + v.numeroFactura"
+                  >
+                    <span class="material-icons-outlined text-lg" aria-hidden="true">picture_as_pdf</span>
+                  </button>
+                </div>
               </li>
             } @empty {
-              <li class="text-sm text-on-surface-variant">No hay prendas bajo el mínimo configurado.</li>
+              <li class="px-4 py-6 text-center text-sm text-on-surface-variant">Aún no hay ventas registradas.</li>
             }
           </ul>
         </section>
 
-        <section class="rounded-2xl bg-surface-container-low p-5">
-          <h2 class="mb-3 text-base font-bold text-on-surface">Top prendas vendidas</h2>
-          @if (topProductsChart().labels.length > 0) {
-            <div class="mb-4">
-              <app-m3-chart
-                type="bar"
-                [horizontal]="true"
-                [labels]="topProductsChart().labels"
-                [datasets]="topProductsChart().datasets"
-                heightClass="h-44"
-                ariaLabel="Gráfica de barras de prendas más vendidas"
-              />
+        <section class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-on-surface">Balance fiscal y mix de tallas</h2>
+              <p class="text-xs text-on-surface-variant">Desglose contable del corte e inventario por talla</p>
             </div>
-          }
-          <ul class="space-y-2.5">
-            @for (top of data.topProductos; track top.productoId) {
-              <li class="flex items-center justify-between gap-2 text-sm">
-                <div class="min-w-0">
-                  <p class="truncate font-medium text-on-surface">{{ top.nombre }}</p>
-                  <p class="text-xs text-on-surface-variant">{{ top.unidadesVendidas }} unidades</p>
+            <a
+              [routerLink]="canSell() ? '/reportes' : '/productos'"
+              class="shrink-0 text-xs font-semibold text-primary hover:underline"
+            >
+              {{ canSell() ? 'Ver reportes' : 'Ver inventario' }}
+            </a>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div class="rounded-xl bg-surface-container-lowest p-3">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Base gravable</p>
+              <p class="mt-1 text-sm font-bold tabular-nums text-on-surface">{{ formatCop(kpisBi().baseGravable) }}</p>
+            </div>
+            <div class="rounded-xl bg-surface-container-lowest p-3">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">IVA recaudado</p>
+              <p class="mt-1 text-sm font-bold tabular-nums text-on-surface">{{ formatCop(kpisBi().totalIva) }}</p>
+            </div>
+            <div class="rounded-xl bg-surface-container-lowest p-3">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">Ticket máximo</p>
+              <p class="mt-1 text-sm font-bold tabular-nums text-primary">{{ formatCop(kpisBi().ticketMaximo) }}</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <p class="text-xs font-semibold text-on-surface-variant">Distribución de existencias por talla</p>
+            @for (item of distribucionTallas(); track item.talla) {
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="font-semibold text-on-surface">
+                    Talla {{ item.talla }}
+                    <span class="font-normal text-on-surface-variant">· {{ item.referencias }} ref.</span>
+                  </span>
+                  <span class="font-bold tabular-nums text-on-surface">
+                    {{ item.unidades }} uds ({{ item.porcentaje }}%)
+                  </span>
                 </div>
-                <span class="shrink-0 font-semibold tabular-nums text-on-surface">
-                  {{ formatCop(top.ingresos) }}
+                <div class="h-2 w-full overflow-hidden rounded-full bg-surface-container-highest" aria-hidden="true">
+                  <div
+                    class="h-full rounded-full bg-primary transition-[width] duration-300"
+                    [style.width.%]="item.porcentaje"
+                  ></div>
+                </div>
+              </div>
+            } @empty {
+              <p class="text-xs text-on-surface-variant">Sin prendas activas para calcular mix de tallas.</p>
+            }
+          </div>
+        </section>
+      </div>
+
+      <div class="min-w-0 space-y-5">
+        <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-on-surface">Cola de acción BI</h2>
+            <span class="text-[11px] font-semibold text-on-surface-variant">Decision Brief</span>
+          </div>
+          <ul class="space-y-2.5">
+            @for (item of biActions(); track item.id) {
+              <li
+                class="rounded-xl border px-3.5 py-2.5 text-xs"
+                [class]="
+                  item.severity === 'critical'
+                    ? 'border-error/30 bg-error-container/60 text-on-error-container'
+                    : item.severity === 'warning'
+                      ? 'border-warning/30 bg-warning-container/60 text-on-warning-container'
+                      : 'border-outline-variant bg-surface-container-lowest text-on-surface'
+                "
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <p class="font-bold">{{ item.title }}</p>
+                  <span class="shrink-0 rounded-full bg-surface-container px-2 py-0.5 text-[10px] font-semibold text-on-surface-variant">
+                    {{ item.owner }}
+                  </span>
+                </div>
+                <p class="mt-0.5 opacity-85">{{ item.why }}</p>
+                <div class="mt-1.5 flex items-center justify-between gap-2">
+                  <span class="font-medium">Acción: {{ item.action }}</span>
+                  <a [routerLink]="item.route" class="shrink-0 font-semibold text-primary hover:underline">Abrir</a>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-base font-bold text-on-surface">Stock crítico</h2>
+            <a routerLink="/productos" class="text-xs font-semibold text-primary hover:underline">Gestionar</a>
+          </div>
+          <ul class="space-y-2">
+            @for (p of data.productosStockBajo.slice(0, 5); track p.id) {
+              <li class="flex items-center justify-between gap-2 rounded-xl bg-surface-container-lowest px-3 py-2 text-sm">
+                <div class="min-w-0">
+                  <p class="truncate font-semibold text-on-surface">{{ p.nombre }}</p>
+                  <p class="text-xs text-on-surface-variant">Talla {{ p.talla }} · {{ p.sku }}</p>
+                </div>
+                <span
+                  class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
+                  [class]="p.stock === 0 ? 'bg-error-container text-on-error-container' : 'bg-warning-container text-on-warning-container'"
+                >
+                  {{ p.stock === 0 ? 'Agotado' : p.stock + ' uds' }}
                 </span>
               </li>
             } @empty {
-              <li class="text-sm text-on-surface-variant">Sin datos de ventas completadas todavía.</li>
+              <li class="text-sm text-on-surface-variant">No hay prendas bajo el mínimo configurado.</li>
             }
           </ul>
         </section>

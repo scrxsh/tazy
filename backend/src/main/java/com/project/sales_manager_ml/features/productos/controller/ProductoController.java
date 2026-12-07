@@ -22,7 +22,7 @@ public class ProductoController {
     private final ProductoService productoService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR', 'ALMACEN')")
+    @PreAuthorize("permitAll()")
     public List<ProductoResponse> listar(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String tipo,
@@ -32,13 +32,13 @@ public class ProductoController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR', 'ALMACEN')")
+    @PreAuthorize("permitAll()")
     public ProductoResponse obtenerPorId(@PathVariable Long id) {
         return productoService.obtenerPorId(id);
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('ADMIN', 'ALMACEN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'ALMACEN', 'VENDEDOR')")
     public ResponseEntity<ProductoResponse> crear(
             @Valid @RequestPart("producto") ProductoRequest producto,
             @RequestPart(value = "file", required = false) MultipartFile file) {
@@ -46,13 +46,13 @@ public class ProductoController {
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    @PreAuthorize("hasAnyRole('ADMIN', 'ALMACEN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'ALMACEN', 'VENDEDOR')")
     public ResponseEntity<ProductoResponse> crearSinImagen(@Valid @RequestBody ProductoRequest producto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(productoService.crear(producto, null));
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('ADMIN', 'ALMACEN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'ALMACEN', 'VENDEDOR')")
     public ProductoResponse actualizar(
             @PathVariable Long id,
             @Valid @RequestPart("producto") ProductoRequest producto,
@@ -61,7 +61,7 @@ public class ProductoController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'ALMACEN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'ALMACEN', 'VENDEDOR')")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         productoService.eliminar(id);
         return ResponseEntity.noContent().build();

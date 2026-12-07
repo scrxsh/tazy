@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "Business Intelligence": {
+      "commit": "32c4bf72aefd3f3213c5bede13f84fc412957a37",
+      "computedHash": "fd40ae91bbe14904b9f9c0e112c6a3f6862323001a4e944c4159fcbd196dc1c9",
+      "skillPath": "skills/business-intelligence/SKILL.md",
+      "source": "aAAaqwq/AGI-Super-Team",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

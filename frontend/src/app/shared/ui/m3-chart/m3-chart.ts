@@ -147,6 +147,21 @@ export class M3Chart {
         }).format(value);
       };
 
+      const formatCompactAxis = (value: number): string => {
+        if (!isCurrency) {
+          return new Intl.NumberFormat('es-CO', {
+            notation: 'compact',
+            maximumFractionDigits: 1,
+          }).format(value);
+        }
+        return new Intl.NumberFormat('es-CO', {
+          style: 'currency',
+          currency: 'COP',
+          notation: 'compact',
+          maximumFractionDigits: 1,
+        }).format(value);
+      };
+
       const basePlugins = {
         legend: {
           display: chartType === 'doughnut' || rawDatasets.length > 1,
@@ -213,7 +228,7 @@ export class M3Chart {
             },
             callback: (val: string | number, idx: number) => {
               if (isHorizontal && isCurrency) {
-                return formatVal(Number(val));
+                return formatCompactAxis(Number(val));
               }
               return labels[idx] ?? String(val);
             },
@@ -234,7 +249,7 @@ export class M3Chart {
             },
             callback: (val: string | number, idx: number) => {
               if (!isHorizontal && isCurrency) {
-                return formatVal(Number(val));
+                return formatCompactAxis(Number(val));
               }
               if (isHorizontal) {
                 return labels[idx] ?? String(val);

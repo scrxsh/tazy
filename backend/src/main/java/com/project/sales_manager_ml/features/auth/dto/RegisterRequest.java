@@ -1,5 +1,6 @@
 package com.project.sales_manager_ml.features.auth.dto;
 
+import com.project.sales_manager_ml.features.auth.model.RoleName;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -16,5 +17,10 @@ public record RegisterRequest(
         String email,
         @NotBlank(message = "La contraseña es obligatoria")
         @Size(min = 8, max = 100, message = "La contraseña debe tener entre 8 y 100 caracteres")
-        String password
-) {}
+        String password,
+        RoleName rol
+) {
+    public RegisterRequest(String username, String email, String password) {
+        this(username, email, password, null);
+    }
+}

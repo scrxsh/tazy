@@ -27,6 +27,8 @@ import { M3Paginator } from '../../shared/ui/m3-paginator/m3-paginator';
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 type ProductosViewMode = 'cards' | 'table';
+type StockFilter = '' | 'DISPONIBLE' | 'BAJO' | 'AGOTADO';
+type SortOption = 'nombre-asc' | 'precio-asc' | 'precio-desc' | 'stock-asc' | 'stock-desc';
 
 @Component({
   selector: 'app-productos',
@@ -45,6 +47,8 @@ export class Productos implements OnInit, OnDestroy {
 
   private readonly formDialog = viewChild<ElementRef<HTMLDialogElement>>('formDialog');
   private readonly deleteDialog = viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
+  private readonly barcodeDialog = viewChild<ElementRef<HTMLDialogElement>>('barcodeDialog');
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   protected readonly productos = signal<ProductoDto[]>([]);
   protected readonly proveedores = signal<ProveedorDto[]>([]);
@@ -55,7 +59,13 @@ export class Productos implements OnInit, OnDestroy {
   protected readonly viewMode = signal<ProductosViewMode>('cards');
   protected readonly filtroTexto = signal('');
   protected readonly filtroTipo = signal('');
-  protected readonly soloStockBajo = signal(false);
+  protected readonly filtroTalla = signal('');
+  protected readonly filtroColor = signal('');
+  protected readonly filtroProveedor = signal('');
+  protected readonly filtroEstadoStock = signal<StockFilter>('');
+  protected readonly precioMin = signal('');
+  protected readonly precioMax = signal('');
+  protected readonly ordenarPor = signal<SortOption>('nombre-asc');
   protected readonly page = signal(1);
   protected readonly pageSize = signal(9);
 
@@ -65,28 +75,93 @@ export class Productos implements OnInit, OnDestroy {
   protected readonly previewUrl = signal<string | null>(null);
   protected readonly fileError = signal<string | null>(null);
 
-  protected readonly canEditCatalog = computed(() => this.auth.hasAnyRole(['ADMIN', 'ALMACEN']));
+  protected readonly canEditCatalog = computed(() =>
+    this.auth.hasAnyRole(['ADMIN', 'ALMACEN', 'VENDEDOR'])
+  );
+  protected readonly soloStockBajo = computed(() => this.filtroEstadoStock() === 'BAJO');
   protected readonly formatCop = formatCop;
 
   protected readonly tiposDisponibles = computed(() => {
     const set = new Set(this.productos().map((p) => p.tipo).filter(Boolean));
-    return Array.from(set).sort();
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  });
+
+  protected readonly tallasDisponibles = computed(() => {
+    const set = new Set(this.productos().map((p) => p.talla).filter(Boolean));
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  });
+
+  protected readonly coloresDisponibles = computed(() => {
+    const set = new Set(this.productos().map((p) => p.color).filter(Boolean));
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  });
+
+  protected readonly activeFiltersCount = computed(() => {
+    let count = 0;
+    if (this.filtroTexto().trim()) count++;
+    if (this.filtroTipo()) count++;
+    if (this.filtroTalla()) count++;
+    if (this.filtroColor()) count++;
+    if (this.filtroProveedor()) count++;
+    if (this.filtroEstadoStock()) count++;
+    if (this.precioMin().trim()) count++;
+    if (this.precioMax().trim()) count++;
+    return count;
   });
 
   protected readonly productosFiltrados = computed(() => {
     const q = this.filtroTexto().trim().toLowerCase();
     const tipo = this.filtroTipo().trim().toLowerCase();
-    const lowOnly = this.soloStockBajo();
-    return this.productos().filter(
-      (p) =>
-        (!lowOnly || p.stockBajo) &&
-        (!tipo || p.tipo.toLowerCase() === tipo) &&
-        (!q ||
+    const talla = this.filtroTalla().trim().toLowerCase();
+    const color = this.filtroColor().trim().toLowerCase();
+    const proveedor = this.filtroProveedor();
+    const estadoStock = this.filtroEstadoStock();
+    const minPrice = this.parseOptionalNumber(this.precioMin());
+    const maxPrice = this.parseOptionalNumber(this.precioMax());
+    const sortBy = this.ordenarPor();
+
+    const filtered = this.productos().filter((p) => {
+      if (tipo && p.tipo.toLowerCase() !== tipo) return false;
+      if (talla && p.talla.toLowerCase() !== talla) return false;
+      if (color && p.color.toLowerCase() !== color) return false;
+      if (proveedor === 'SIN_PROVEEDOR' && p.idProveedor !== null) return false;
+      if (proveedor && proveedor !== 'SIN_PROVEEDOR' && String(p.idProveedor ?? '') !== proveedor) {
+        return false;
+      }
+      if (estadoStock === 'AGOTADO' && p.stock !== 0) return false;
+      if (estadoStock === 'BAJO' && !p.stockBajo) return false;
+      if (estadoStock === 'DISPONIBLE' && (p.stock <= 0 || p.stockBajo)) return false;
+      if (minPrice !== null && p.precioFinal < minPrice) return false;
+      if (maxPrice !== null && p.precioFinal > maxPrice) return false;
+      if (
+        q &&
+        !(
           p.nombre.toLowerCase().includes(q) ||
           p.sku.toLowerCase().includes(q) ||
           p.color.toLowerCase().includes(q) ||
-          p.tipo.toLowerCase().includes(q))
-    );
+          p.tipo.toLowerCase().includes(q) ||
+          (p.nombreProveedor ?? '').toLowerCase().includes(q)
+        )
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    return [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case 'precio-asc':
+          return a.precioFinal - b.precioFinal;
+        case 'precio-desc':
+          return b.precioFinal - a.precioFinal;
+        case 'stock-asc':
+          return a.stock - b.stock;
+        case 'stock-desc':
+          return b.stock - a.stock;
+        default:
+          return a.nombre.localeCompare(b.nombre, 'es', { numeric: true });
+      }
+    });
   });
 
   protected readonly productosPaginados = computed(() => {
@@ -124,23 +199,17 @@ export class Productos implements OnInit, OnDestroy {
   protected cargarDatos(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.productoRepo
-      .listar({
-        q: this.filtroTexto(),
-        tipo: this.filtroTipo(),
-        stockBajo: this.soloStockBajo(),
-      })
-      .subscribe({
-        next: (data) => {
-          this.productos.set(data);
-          this.page.set(1);
-          this.loading.set(false);
-        },
-        error: (err) => {
-          this.error.set(extractApiError(err, 'No se pudo cargar el catálogo de productos'));
-          this.loading.set(false);
-        },
-      });
+    this.productoRepo.listar().subscribe({
+      next: (data) => {
+        this.productos.set(data);
+        this.page.set(1);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.error.set(extractApiError(err, 'No se pudo cargar el catálogo de productos'));
+        this.loading.set(false);
+      },
+    });
 
     this.proveedorRepo.listar().subscribe({
       next: (list) => this.proveedores.set(list),
@@ -158,15 +227,98 @@ export class Productos implements OnInit, OnDestroy {
     this.page.set(1);
   }
 
+  protected setFiltroTalla(value: string): void {
+    this.filtroTalla.set(value);
+    this.page.set(1);
+  }
+
+  protected setFiltroColor(value: string): void {
+    this.filtroColor.set(value);
+    this.page.set(1);
+  }
+
+  protected setFiltroProveedor(value: string): void {
+    this.filtroProveedor.set(value);
+    this.page.set(1);
+  }
+
+  protected setFiltroEstadoStock(value: StockFilter): void {
+    this.filtroEstadoStock.set(value);
+    this.page.set(1);
+  }
+
+  protected setPrecioMin(value: string): void {
+    this.precioMin.set(value);
+    this.page.set(1);
+  }
+
+  protected setPrecioMax(value: string): void {
+    this.precioMax.set(value);
+    this.page.set(1);
+  }
+
+  protected setOrdenarPor(value: SortOption): void {
+    this.ordenarPor.set(value);
+    this.page.set(1);
+  }
+
+  protected limpiarFiltros(): void {
+    this.filtroTexto.set('');
+    this.filtroTipo.set('');
+    this.filtroTalla.set('');
+    this.filtroColor.set('');
+    this.filtroProveedor.set('');
+    this.filtroEstadoStock.set('');
+    this.precioMin.set('');
+    this.precioMax.set('');
+    this.ordenarPor.set('nombre-asc');
+    this.page.set(1);
+  }
+
   protected onPageSizeChange(size: number): void {
     this.pageSize.set(size);
     this.page.set(1);
   }
 
   protected toggleStockBajo(): void {
-    this.soloStockBajo.update((v) => !v);
+    this.filtroEstadoStock.update((cur) => (cur === 'BAJO' ? '' : 'BAJO'));
     this.page.set(1);
-    this.cargarDatos();
+  }
+
+  protected abrirEscaner(): void {
+    this.openNativeDialog(this.barcodeDialog()?.nativeElement);
+  }
+
+  protected cerrarEscaner(): void {
+    this.closeNativeDialog(this.barcodeDialog()?.nativeElement);
+  }
+
+  protected enfocarBusquedaDesdeEscaner(): void {
+    this.cerrarEscaner();
+    this.searchInput()?.nativeElement.focus();
+  }
+
+  protected onBarcodeBackdropClick(event: MouseEvent): void {
+    const dialog = this.barcodeDialog()?.nativeElement;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype || event.target !== dialog) {
+      return;
+    }
+    const rect = dialog.getBoundingClientRect();
+    const inside =
+      rect.top <= event.clientY &&
+      event.clientY <= rect.bottom &&
+      rect.left <= event.clientX &&
+      event.clientX <= rect.right;
+    if (!inside) {
+      this.cerrarEscaner();
+    }
+  }
+
+  protected showFieldError(
+    controlName: 'nombre' | 'tipo' | 'talla' | 'color' | 'precio' | 'stock' | 'stockMinimo'
+  ): boolean {
+    const ctrl = this.form.controls[controlName];
+    return ctrl.invalid && (ctrl.touched || ctrl.dirty);
   }
 
   protected precioFinalEstimado(): number {
@@ -317,6 +469,13 @@ export class Productos implements OnInit, OnDestroy {
         this.toast.show(extractApiError(err, 'No se pudo eliminar el producto'), 'error');
       },
     });
+  }
+
+  private parseOptionalNumber(raw: string): number | null {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : null;
   }
 
   private openNativeDialog(dialog?: HTMLDialogElement): void {

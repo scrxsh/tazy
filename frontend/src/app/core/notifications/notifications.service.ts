@@ -2,6 +2,7 @@ import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core
 import { isPlatformBrowser } from '@angular/common';
 import { catchError, of, take } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
+import { getDefaultRouteForRoles } from '../../common/layout/config/navigation.config';
 import { DashboardRepository } from '../repositories/ventas.repository';
 import { ToastService } from '../ui/toast.service';
 import {
@@ -199,7 +200,7 @@ export class NotificationsService {
       severity: this.preferences().criticalOnly ? 'Critica' : 'Informativa',
       category: 'Sistema',
       dateLabel: 'Ahora',
-      route: '/dashboard',
+      route: getDefaultRouteForRoles(this.auth?.roles() ?? []),
       source: 'system',
     };
 

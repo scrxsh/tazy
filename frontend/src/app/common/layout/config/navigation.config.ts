@@ -15,8 +15,8 @@ export const SIDEBAR_NAV_ITEMS: readonly NavDestination[] = [
     shortLabel: 'Inicio',
     route: '/dashboard',
     icon: 'pie_chart',
-    roles: [],
-    subtitle: 'Resumen general de ventas, ingresos e inventario textil',
+    roles: ['ADMIN', 'ALMACEN'],
+    subtitle: 'Resumen ejecutivo BI de ventas, ingresos e inventario textil',
   },
   {
     label: 'Ventas y POS',
@@ -39,7 +39,7 @@ export const SIDEBAR_NAV_ITEMS: readonly NavDestination[] = [
     shortLabel: 'Provee.',
     route: '/proveedores',
     icon: 'local_shipping',
-    roles: [],
+    roles: ['ADMIN', 'ALMACEN'],
     subtitle: 'Directorio textil, suministros y contactos comerciales',
   },
   {
@@ -108,18 +108,29 @@ export function filterNavByRoles(
   );
 }
 
+export function getDefaultRouteForRoles(roles: readonly RoleName[]): string {
+  if (roles.includes('ADMIN') || roles.includes('ALMACEN')) {
+    return '/dashboard';
+  }
+  if (roles.includes('VENDEDOR')) {
+    return '/ventas';
+  }
+  return '/tienda';
+}
+
 export function getMobileNavigation(roles: readonly RoleName[]): {
   primary: NavDestination[];
   secondary: NavDestination[];
 } {
   const visible = filterNavByRoles(SIDEBAR_NAV_ITEMS, roles);
-  const preferredOrder = ['/dashboard', '/ventas', '/productos', '/usuarios'];
+  const preferredOrder = ['/dashboard', '/ventas', '/productos', '/usuarios', '/reportes'];
   const hasVentas = visible.some((item) => item.route === '/ventas');
 
   if (hasVentas) {
     const primary = preferredOrder
       .map((route) => visible.find((item) => item.route === route))
-      .filter((item): item is NavDestination => Boolean(item));
+      .filter((item): item is NavDestination => Boolean(item))
+      .slice(0, 4);
     const primaryRoutes = new Set(primary.map((item) => item.route));
     const secondary = visible.filter((item) => !primaryRoutes.has(item.route));
     return { primary, secondary };

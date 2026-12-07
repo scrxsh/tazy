@@ -7,37 +7,52 @@
       </p>
     </div>
 
-    @if (canEditCatalog()) {
+    <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
       <button
         type="button"
-        (click)="abrirCrear()"
-        class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary hover:opacity-95 sm:w-auto"
+        (click)="abrirEscaner()"
+        class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-secondary-container px-4 text-sm font-semibold text-on-secondary-container hover:opacity-90 sm:flex-none cursor-pointer"
       >
-        <span class="material-icons-outlined text-lg" aria-hidden="true">add</span>
-        <span>Nuevo producto</span>
+        <span class="material-icons-outlined text-lg" aria-hidden="true">qr_code_scanner</span>
+        <span>Escanear código</span>
       </button>
-    }
+
+      @if (canEditCatalog()) {
+        <button
+          type="button"
+          (click)="abrirCrear()"
+          class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary hover:opacity-95 sm:flex-none cursor-pointer"
+        >
+          <span class="material-icons-outlined text-lg" aria-hidden="true">add</span>
+          <span>Nuevo producto</span>
+        </button>
+      }
+    </div>
   </header>
 
-  <div class="flex flex-col gap-3 rounded-2xl bg-surface-container-low p-4 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between">
-    <div class="grid grid-cols-1 gap-3 sm:flex sm:flex-1 sm:flex-wrap sm:items-end">
-      <div class="w-full min-w-0 sm:min-w-[200px] sm:flex-1">
+  <!-- Barra de filtros avanzados y ordenamiento -->
+  <section
+    aria-label="Filtros de inventario"
+    class="space-y-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4"
+  >
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="sm:col-span-2">
         <label for="prod-search" class="mb-1 block text-xs font-semibold text-on-surface-variant">
-          Buscar por nombre, SKU o color
+          Buscar por nombre, SKU, color o proveedor
         </label>
         <input
+          #searchInput
           id="prod-search"
           type="search"
           [ngModel]="filtroTexto()"
           (ngModelChange)="setFiltroTexto($event)"
-          (keyup.enter)="cargarDatos()"
           placeholder="Ej. Camiseta, TAZ-001, Negro"
           class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3.5 text-sm text-on-surface"
         />
       </div>
 
-      <div class="w-full sm:w-44">
-        <label for="prod-tipo" class="mb-1 block text-xs font-semibold text-on-surface-variant">Tipo</label>
+      <div>
+        <label for="prod-tipo" class="mb-1 block text-xs font-semibold text-on-surface-variant">Categoría / Tipo</label>
         <select
           id="prod-tipo"
           [ngModel]="filtroTipo()"
@@ -50,69 +65,194 @@
           }
         </select>
       </div>
-    </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        (click)="toggleStockBajo()"
-        [attr.aria-pressed]="soloStockBajo()"
-        class="inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors cursor-pointer"
-        [class]="
-          soloStockBajo()
-            ? 'bg-warning-container text-on-warning-container'
-            : 'border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-high'
-        "
-      >
-        <span class="material-icons-outlined text-base" aria-hidden="true">warning_amber</span>
-        <span>Stock bajo</span>
-      </button>
-
-      <button
-        type="button"
-        (click)="cargarDatos()"
-        class="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-surface-container-highest px-4 text-xs font-semibold text-on-surface hover:opacity-90 cursor-pointer"
-      >
-        <span class="material-icons-outlined text-base" aria-hidden="true">refresh</span>
-        <span>Actualizar</span>
-      </button>
-
-      <div
-        role="group"
-        aria-label="Modo de vista de productos"
-        class="inline-flex rounded-full border border-outline-variant bg-surface-container p-1"
-      >
-        <button
-          type="button"
-          (click)="viewMode.set('cards')"
-          [attr.aria-pressed]="viewMode() === 'cards'"
-          class="inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
-          [class]="
-            viewMode() === 'cards'
-              ? 'bg-secondary-container text-on-secondary-container'
-              : 'text-on-surface-variant hover:text-on-surface'
-          "
+      <div>
+        <label for="prod-talla" class="mb-1 block text-xs font-semibold text-on-surface-variant">Talla</label>
+        <select
+          id="prod-talla"
+          [ngModel]="filtroTalla()"
+          (ngModelChange)="setFiltroTalla($event)"
+          class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm text-on-surface"
         >
-          <span class="material-icons-outlined text-base" aria-hidden="true">grid_view</span>
-          <span>Tarjetas</span>
-        </button>
-        <button
-          type="button"
-          (click)="viewMode.set('table')"
-          [attr.aria-pressed]="viewMode() === 'table'"
-          class="inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
-          [class]="
-            viewMode() === 'table'
-              ? 'bg-secondary-container text-on-secondary-container'
-              : 'text-on-surface-variant hover:text-on-surface'
-          "
+          <option value="">Todas las tallas</option>
+          @for (talla of tallasDisponibles(); track talla) {
+            <option [value]="talla">{{ talla }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="prod-color" class="mb-1 block text-xs font-semibold text-on-surface-variant">Color</label>
+        <select
+          id="prod-color"
+          [ngModel]="filtroColor()"
+          (ngModelChange)="setFiltroColor($event)"
+          class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm text-on-surface"
         >
-          <span class="material-icons-outlined text-base" aria-hidden="true">table_rows</span>
-          <span>Tabla</span>
-        </button>
+          <option value="">Todos los colores</option>
+          @for (color of coloresDisponibles(); track color) {
+            <option [value]="color">{{ color }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="prod-proveedor" class="mb-1 block text-xs font-semibold text-on-surface-variant">Proveedor</label>
+        <select
+          id="prod-proveedor"
+          [ngModel]="filtroProveedor()"
+          (ngModelChange)="setFiltroProveedor($event)"
+          class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm text-on-surface"
+        >
+          <option value="">Todos los proveedores</option>
+          <option value="SIN_PROVEEDOR">Sin proveedor asignado</option>
+          @for (prov of proveedores(); track prov.id) {
+            <option [value]="prov.id">{{ prov.nombreEmpresa }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="prod-estado-stock" class="mb-1 block text-xs font-semibold text-on-surface-variant">Estado de stock</label>
+        <select
+          id="prod-estado-stock"
+          [ngModel]="filtroEstadoStock()"
+          (ngModelChange)="setFiltroEstadoStock($event)"
+          class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm text-on-surface"
+        >
+          <option value="">Todos los estados</option>
+          <option value="DISPONIBLE">Disponible saludable</option>
+          <option value="BAJO">Stock bajo</option>
+          <option value="AGOTADO">Agotado (0 uds)</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label for="prod-precio-min" class="mb-1 block text-xs font-semibold text-on-surface-variant">Precio mín.</label>
+          <input
+            id="prod-precio-min"
+            type="number"
+            min="0"
+            step="5000"
+            [ngModel]="precioMin()"
+            (ngModelChange)="setPrecioMin($event)"
+            placeholder="0"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm text-on-surface"
+          />
+        </div>
+        <div>
+          <label for="prod-precio-max" class="mb-1 block text-xs font-semibold text-on-surface-variant">Precio máx.</label>
+          <input
+            id="prod-precio-max"
+            type="number"
+            min="0"
+            step="5000"
+            [ngModel]="precioMax()"
+            (ngModelChange)="setPrecioMax($event)"
+            placeholder="Máx"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm text-on-surface"
+          />
+        </div>
       </div>
     </div>
-  </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant pt-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="w-44">
+          <label for="prod-sort" class="sr-only">Ordenar productos</label>
+          <select
+            id="prod-sort"
+            [ngModel]="ordenarPor()"
+            (ngModelChange)="setOrdenarPor($event)"
+            class="min-h-9 w-full rounded-full border border-outline-variant bg-surface-container-lowest px-3 text-xs font-semibold text-on-surface"
+          >
+            <option value="nombre-asc">Orden: Nombre (A–Z)</option>
+            <option value="precio-asc">Precio: menor a mayor</option>
+            <option value="precio-desc">Precio: mayor a menor</option>
+            <option value="stock-asc">Stock: menor a mayor</option>
+            <option value="stock-desc">Stock: mayor a menor</option>
+          </select>
+        </div>
+
+        <button
+          type="button"
+          (click)="toggleStockBajo()"
+          [attr.aria-pressed]="soloStockBajo()"
+          class="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors cursor-pointer"
+          [class]="
+            soloStockBajo()
+              ? 'bg-warning-container text-on-warning-container'
+              : 'border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-high'
+          "
+        >
+          <span class="material-icons-outlined text-base" aria-hidden="true">warning_amber</span>
+          <span>Stock bajo</span>
+        </button>
+
+        @if (activeFiltersCount() > 0) {
+          <button
+            type="button"
+            (click)="limpiarFiltros()"
+            class="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-lowest px-3.5 text-xs font-semibold text-on-surface hover:bg-surface-container-high cursor-pointer"
+          >
+            <span class="material-icons-outlined text-base" aria-hidden="true">filter_alt_off</span>
+            <span>Limpiar ({{ activeFiltersCount() }})</span>
+          </button>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-medium text-on-surface-variant tabular-nums">
+          {{ productosFiltrados().length }} de {{ productos().length }} prendas
+        </span>
+
+        <button
+          type="button"
+          (click)="cargarDatos()"
+          class="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface-container-highest px-3.5 text-xs font-semibold text-on-surface hover:opacity-90 cursor-pointer"
+        >
+          <span class="material-icons-outlined text-base" aria-hidden="true">refresh</span>
+          <span>Actualizar</span>
+        </button>
+
+        <div
+          role="group"
+          aria-label="Modo de vista de productos"
+          class="inline-flex rounded-full border border-outline-variant bg-surface-container p-1"
+        >
+          <button
+            type="button"
+            (click)="viewMode.set('cards')"
+            [attr.aria-pressed]="viewMode() === 'cards'"
+            class="inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
+            [class]="
+              viewMode() === 'cards'
+                ? 'bg-secondary-container text-on-secondary-container'
+                : 'text-on-surface-variant hover:text-on-surface'
+            "
+          >
+            <span class="material-icons-outlined text-base" aria-hidden="true">grid_view</span>
+            <span>Tarjetas</span>
+          </button>
+          <button
+            type="button"
+            (click)="viewMode.set('table')"
+            [attr.aria-pressed]="viewMode() === 'table'"
+            class="inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
+            [class]="
+              viewMode() === 'table'
+                ? 'bg-secondary-container text-on-secondary-container'
+                : 'text-on-surface-variant hover:text-on-surface'
+            "
+          >
+            <span class="material-icons-outlined text-base" aria-hidden="true">table_rows</span>
+            <span>Tabla</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
 
   @if (loading()) {
     <div class="rounded-2xl bg-surface-container-low p-8 text-center text-sm text-on-surface-variant" aria-busy="true">
@@ -212,24 +352,33 @@
             </div>
           </article>
         } @empty {
-          <div class="sm:col-span-2 xl:col-span-3 rounded-2xl border border-outline-variant bg-surface-container-low p-10 text-center text-sm text-on-surface-variant">
-            No se encontraron productos con los filtros actuales.
+          <div class="sm:col-span-2 xl:col-span-3 rounded-2xl border border-outline-variant bg-surface-container-low p-10 text-center space-y-3">
+            <p class="text-sm text-on-surface-variant">No se encontraron productos con los filtros actuales.</p>
+            @if (activeFiltersCount() > 0) {
+              <button
+                type="button"
+                (click)="limpiarFiltros()"
+                class="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-secondary-container px-4 text-xs font-semibold text-on-secondary-container cursor-pointer"
+              >
+                Limpiar filtros
+              </button>
+            }
           </div>
         }
       </div>
     } @else {
       <div class="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest">
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabla de inventario de productos">
           <table class="min-w-full text-left text-sm">
             <thead class="bg-surface-container-low text-xs uppercase tracking-wider text-on-surface-variant">
               <tr>
-                <th class="px-4 py-3 font-semibold">Prenda</th>
-                <th class="px-4 py-3 font-semibold">Talla / Color</th>
-                <th class="px-4 py-3 font-semibold">Precio Final</th>
-                <th class="px-4 py-3 font-semibold">Stock</th>
-                <th class="px-4 py-3 font-semibold">Proveedor</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Prenda</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Talla / Color</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Precio Final</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Stock</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Proveedor</th>
                 @if (canEditCatalog()) {
-                  <th class="px-4 py-3 text-right font-semibold">Acciones</th>
+                  <th scope="col" class="px-4 py-3 text-right font-semibold">Acciones</th>
                 }
               </tr>
             </thead>
@@ -271,12 +420,14 @@
                     <span
                       class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
                       [class]="
-                        p.stockBajo
-                          ? 'bg-warning-container text-on-warning-container'
-                          : 'bg-success-container text-on-success-container'
+                        p.stock === 0
+                          ? 'bg-error-container text-on-error-container'
+                          : p.stockBajo
+                            ? 'bg-warning-container text-on-warning-container'
+                            : 'bg-success-container text-on-success-container'
                       "
                     >
-                      {{ p.stock }} uds
+                      {{ p.stock === 0 ? 'Agotado' : p.stock + ' uds' }}
                     </span>
                   </td>
                   <td class="px-4 py-3 text-xs text-on-surface-variant">
@@ -354,8 +505,12 @@
             id="f-nombre"
             type="text"
             formControlName="nombre"
+            [attr.aria-invalid]="showFieldError('nombre')"
             class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
           />
+          @if (showFieldError('nombre')) {
+            <p class="mt-1 text-xs text-error">El nombre de la prenda es obligatorio.</p>
+          }
         </div>
         <div>
           <label for="f-sku" class="mb-1 block text-xs font-semibold">SKU (opcional, autogenerado)</label>
@@ -374,8 +529,12 @@
             type="text"
             formControlName="tipo"
             placeholder="Camiseta, Jean, Chaqueta..."
+            [attr.aria-invalid]="showFieldError('tipo')"
             class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
           />
+          @if (showFieldError('tipo')) {
+            <p class="mt-1 text-xs text-error">Indica el tipo o categoría textil.</p>
+          }
         </div>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -384,8 +543,12 @@
               id="f-talla"
               type="text"
               formControlName="talla"
+              [attr.aria-invalid]="showFieldError('talla')"
               class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
             />
+            @if (showFieldError('talla')) {
+              <p class="mt-1 text-xs text-error">Requerida.</p>
+            }
           </div>
           <div>
             <label for="f-color" class="mb-1 block text-xs font-semibold">Color *</label>
@@ -393,8 +556,12 @@
               id="f-color"
               type="text"
               formControlName="color"
+              [attr.aria-invalid]="showFieldError('color')"
               class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
             />
+            @if (showFieldError('color')) {
+              <p class="mt-1 text-xs text-error">Requerido.</p>
+            }
           </div>
         </div>
         <div>
@@ -405,8 +572,12 @@
             min="1"
             step="100"
             formControlName="precio"
+            [attr.aria-invalid]="showFieldError('precio')"
             class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
           />
+          @if (showFieldError('precio')) {
+            <p class="mt-1 text-xs text-error">Ingresa un precio mayor a 0.</p>
+          }
         </div>
         <div>
           <label for="f-iva" class="mb-1 block text-xs font-semibold">IVA decimal (ej. 0.19) *</label>
@@ -431,6 +602,7 @@
               type="number"
               min="0"
               formControlName="stock"
+              [attr.aria-invalid]="showFieldError('stock')"
               class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
             />
           </div>
@@ -441,6 +613,7 @@
               type="number"
               min="0"
               formControlName="stockMinimo"
+              [attr.aria-invalid]="showFieldError('stockMinimo')"
               class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
             />
           </div>
@@ -544,6 +717,69 @@
         class="min-h-10 rounded-full bg-error px-5 text-sm font-semibold text-on-error disabled:opacity-60"
       >
         Desactivar
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Diálogo futuro: Escáner de código de barras -->
+  <dialog
+    #barcodeDialog
+    closedby="any"
+    (click)="onBarcodeBackdropClick($event)"
+    aria-labelledby="barcode-dialog-title"
+    class="m-auto w-[calc(100%-1.5rem)] max-h-[90dvh] overflow-y-auto max-w-md rounded-3xl border border-outline-variant bg-surface-container-low p-5 text-on-surface sm:p-6"
+  >
+    <div class="flex items-start justify-between gap-3 border-b border-outline-variant pb-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container">
+          <span class="material-icons-outlined text-2xl" aria-hidden="true">qr_code_scanner</span>
+        </span>
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="barcode-dialog-title" class="text-lg font-bold">Escáner de código de barras</h2>
+            <span class="rounded-full bg-secondary-container px-2 py-0.5 text-[10px] font-bold text-on-secondary-container">
+              Próximamente
+            </span>
+          </div>
+          <p class="text-xs text-on-surface-variant">Captura rápida EAN-13 / SKU</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        (click)="cerrarEscaner()"
+        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high cursor-pointer"
+        aria-label="Cerrar escáner"
+      >
+        <span class="material-icons-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+
+    <div class="mt-4 space-y-3 text-sm text-on-surface-variant">
+      <div class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-outline bg-surface-container p-6 text-center">
+        <span class="material-icons-outlined text-4xl text-primary" aria-hidden="true">barcode_reader</span>
+        <p class="font-semibold text-on-surface">Módulo de lectura en preparación</p>
+        <p class="text-xs">
+          Próximamente podrás escanear etiquetas con la cámara del dispositivo o un lector láser USB para buscar o registrar prendas al instante.
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-5 flex flex-wrap justify-end gap-2">
+      <button
+        type="button"
+        (click)="enfocarBusquedaDesdeEscaner()"
+        class="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-outline-variant px-4 text-xs font-semibold text-primary hover:bg-primary-container cursor-pointer"
+      >
+        <span class="material-icons-outlined text-base" aria-hidden="true">search</span>
+        <span>Buscar por SKU manualmente</span>
+      </button>
+      <button
+        type="button"
+        autofocus
+        (click)="cerrarEscaner()"
+        class="min-h-10 rounded-full bg-primary px-5 text-xs font-semibold text-on-primary cursor-pointer"
+      >
+        Entendido
       </button>
     </div>
   </dialog>

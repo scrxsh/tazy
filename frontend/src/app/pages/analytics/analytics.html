@@ -1,55 +1,248 @@
 <section class="space-y-6 m3-panel-enter">
-  <header class="flex flex-wrap items-center justify-between gap-4">
+  <header class="flex flex-wrap items-start justify-between gap-4">
     <div class="min-w-0">
       <h1 class="text-xl font-bold tracking-tight text-on-surface sm:text-2xl">Analítica y Predicción ML</h1>
       <p class="mt-0.5 text-sm text-on-surface-variant">
-        Simulación de unidades estimadas mediante la red neuronal DeepLearning4j y métricas de demanda.
+        Simulación de elasticidad precio-demanda con DeepLearning4j, métricas de rotación y hoja de ruta predictiva.
       </p>
     </div>
 
-    @if (isAdmin()) {
+    <div class="flex flex-wrap items-center gap-2">
       <button
         type="button"
-        [disabled]="entrenando()"
-        (click)="entrenarModelo()"
-        class="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary disabled:opacity-60"
+        (click)="filtrosAbiertos.update(v => !v)"
+        [attr.aria-expanded]="filtrosAbiertos()"
+        aria-controls="analytics-filtros-panel"
+        class="inline-flex min-h-10 items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-4 text-xs font-semibold text-on-surface hover:bg-surface-container-high cursor-pointer"
       >
-        <span class="material-icons-outlined text-lg" aria-hidden="true">model_training</span>
-        <span>{{ entrenando() ? 'Entrenando modelo...' : 'Entrenar modelo ML' }}</span>
+        <span class="material-icons-outlined text-base" aria-hidden="true">tune</span>
+        <span>Filtros</span>
+        @if (activeFiltersCount() > 0) {
+          <span class="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-on-primary tabular-nums">
+            {{ activeFiltersCount() }}
+          </span>
+        }
       </button>
-    }
+
+      @if (isAdmin()) {
+        <button
+          type="button"
+          [disabled]="entrenando()"
+          (click)="entrenarModelo()"
+          class="inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary disabled:opacity-60 cursor-pointer"
+        >
+          <span class="material-icons-outlined text-lg" aria-hidden="true">model_training</span>
+          <span>{{ entrenando() ? 'Entrenando modelo...' : 'Entrenar modelo ML' }}</span>
+        </button>
+      }
+    </div>
   </header>
 
-  <div class="grid gap-6 lg:grid-cols-2">
-    <section class="min-w-0 rounded-2xl bg-surface-container-low p-4 sm:p-6 space-y-4">
-      <h2 class="text-base font-bold text-on-surface">Predictor de demanda por precio</h2>
-      <p class="text-xs text-on-surface-variant">
-        Consulta el endpoint <code class="break-all">/api/prediccion/valor_venta</code> para estimar unidades esperadas.
-      </p>
+  <!-- Panel de filtros oculto por defecto -->
+  @if (filtrosAbiertos()) {
+    <section
+      id="analytics-filtros-panel"
+      aria-label="Filtros analíticos"
+      class="grid grid-cols-1 gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end lg:justify-between m3-panel-enter"
+    >
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:flex lg:flex-1 lg:flex-wrap lg:items-end">
+        <div class="lg:w-44">
+          <label for="an-periodo" class="mb-1 block text-xs font-semibold text-on-surface-variant">Periodo</label>
+          <select
+            id="an-periodo"
+            [ngModel]="filtroPeriodo()"
+            (ngModelChange)="filtroPeriodo.set($event)"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+          >
+            <option value="all">Todo el histórico</option>
+            <option value="month">Mes actual</option>
+            <option value="7d">Últimos 7 días</option>
+            <option value="30d">Últimos 30 días</option>
+            <option value="90d">Últimos 90 días</option>
+          </select>
+        </div>
 
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div class="min-w-0 flex-1">
-          <label for="ml-precio" class="mb-1 block text-xs font-semibold text-on-surface-variant">
+        <div class="lg:w-48">
+          <label for="an-cat" class="mb-1 block text-xs font-semibold text-on-surface-variant">Categoría textil</label>
+          <select
+            id="an-cat"
+            [ngModel]="filtroCategoria()"
+            (ngModelChange)="filtroCategoria.set($event)"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+          >
+            <option value="">Todas las categorías</option>
+            @for (cat of categoriasDisponibles(); track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="lg:w-44">
+          <label for="an-metodo" class="mb-1 block text-xs font-semibold text-on-surface-variant">Método de pago</label>
+          <select
+            id="an-metodo"
+            [ngModel]="filtroMetodoPago()"
+            (ngModelChange)="filtroMetodoPago.set($event)"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+          >
+            <option value="">Todos</option>
+            <option value="EFECTIVO">Efectivo</option>
+            <option value="NEQUI">Nequi</option>
+            <option value="TARJETA">Tarjeta</option>
+            <option value="TRANSFERENCIA">Transferencia</option>
+            <option value="DAVIPLATA">Daviplata</option>
+          </select>
+        </div>
+      </div>
+
+      @if (activeFiltersCount() > 0) {
+        <button
+          type="button"
+          (click)="limpiarFiltros()"
+          class="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-lowest px-4 text-xs font-semibold hover:bg-surface-container-high cursor-pointer"
+        >
+          <span class="material-icons-outlined text-base" aria-hidden="true">filter_alt_off</span>
+          <span>Limpiar filtros</span>
+        </button>
+      }
+    </section>
+  }
+
+  <!-- KPIs Analíticos -->
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <article class="rounded-2xl border border-outline-variant bg-surface-container-low p-4">
+      <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Precio promedio unitario</p>
+      <p class="mt-2 text-2xl font-bold tabular-nums text-on-surface">
+        {{ formatCop(analyticsKpis().precioPromedioVendido) }}
+      </p>
+      <p class="mt-0.5 text-xs text-on-surface-variant">Referencia base para simulaciones</p>
+    </article>
+
+    <article class="rounded-2xl border border-outline-variant bg-surface-container-low p-4">
+      <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Cobertura de rotación</p>
+      <p class="mt-2 text-2xl font-bold tabular-nums text-on-surface">
+        {{ analyticsKpis().coberturaCatalogo.toFixed(0) }}%
+      </p>
+      <p class="mt-0.5 text-xs text-on-surface-variant">
+        {{ analyticsKpis().skusConRotacion }} de {{ analyticsKpis().totalSkus }} SKU con movimiento
+      </p>
+    </article>
+
+    <article class="rounded-2xl border border-outline-variant bg-primary-container p-4 text-on-primary-container">
+      <p class="text-xs font-semibold uppercase tracking-wider opacity-85">Última predicción ML</p>
+      <p class="mt-2 text-2xl font-bold tabular-nums">
+        {{ analyticsKpis().lastUnits !== null ? analyticsKpis().lastUnits!.toFixed(2) + ' uds' : 'Sin simular' }}
+      </p>
+      <p class="mt-0.5 text-xs opacity-90">
+        {{
+          analyticsKpis().ingresoProyectado !== null
+            ? 'Ingreso est.: ' + formatCop(analyticsKpis().ingresoProyectado!)
+            : 'Ejecuta una simulación abajo'
+        }}
+      </p>
+    </article>
+
+    <article
+      class="rounded-2xl border p-4"
+      [class]="
+        analyticsKpis().stockBajoCount > 0
+          ? 'border-warning/30 bg-warning-container text-on-warning-container'
+          : 'border-outline-variant bg-surface-container-low text-on-surface'
+      "
+    >
+      <p class="text-xs font-semibold uppercase tracking-wider opacity-85">Alertas de quiebre</p>
+      <p class="mt-2 text-2xl font-bold tabular-nums">{{ analyticsKpis().stockBajoCount }}</p>
+      <p class="mt-0.5 text-xs opacity-85">Prendas bajo umbral mínimo</p>
+    </article>
+  </div>
+
+  <!-- Simulador ML Avanzado + Curva de Elasticidad -->
+  <div class="grid gap-6 lg:grid-cols-5">
+    <section class="lg:col-span-2 min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6 space-y-4">
+      <div>
+        <h2 class="text-base font-bold text-on-surface">Simulador de demanda por precio</h2>
+        <p class="text-xs text-on-surface-variant">
+          Modela unidades esperadas con DeepLearning4j (<code class="break-all">/api/prediccion/valor_venta</code>).
+        </p>
+      </div>
+
+      @if (productos().length > 0) {
+        <div>
+          <label for="ml-ref-prod" class="mb-1 block text-xs font-semibold text-on-surface-variant">
+            Cargar precio desde prenda real (opcional)
+          </label>
+          <select
+            id="ml-ref-prod"
+            [ngModel]="selectedPresetProductId()"
+            (ngModelChange)="seleccionarProductoReferencia($event)"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+          >
+            <option value="">Elegir referencia del catálogo...</option>
+            @for (prod of productos().slice(0, 30); track prod.id) {
+              <option [value]="prod.id">{{ prod.nombre }} ({{ formatCop(prod.precioFinal) }})</option>
+            }
+          </select>
+        </div>
+      }
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label for="ml-precio" class="text-xs font-semibold text-on-surface-variant">
             Precio objetivo (COP)
           </label>
-          <input
-            id="ml-precio"
-            type="number"
-            min="1"
-            step="1000"
-            [ngModel]="precioConsulta()"
-            (ngModelChange)="precioConsulta.set(+$event)"
-            class="min-h-11 w-full rounded-xl border border-outline bg-surface-container-lowest px-3.5 text-sm"
-          />
+          <span class="text-xs font-bold tabular-nums text-primary">{{ formatCop(precioConsulta()) }}</span>
         </div>
+        <input
+          id="ml-precio"
+          type="number"
+          min="1"
+          step="1000"
+          [ngModel]="precioConsulta()"
+          (ngModelChange)="precioConsulta.set(+$event)"
+          class="min-h-11 w-full rounded-xl border border-outline bg-surface-container-lowest px-3.5 text-sm"
+        />
+        <input
+          type="range"
+          min="20000"
+          max="400000"
+          step="5000"
+          aria-label="Ajustar precio objetivo"
+          [ngModel]="precioConsulta()"
+          (ngModelChange)="precioConsulta.set(+$event)"
+          class="w-full accent-primary cursor-pointer"
+        />
+        <div class="flex flex-wrap gap-1.5">
+          @for (preset of pricePresets; track preset.label) {
+            <button
+              type="button"
+              (click)="precioConsulta.set(preset.precio)"
+              class="rounded-full border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-[11px] font-semibold hover:bg-surface-container-high cursor-pointer"
+            >
+              {{ preset.label }} ({{ formatCop(preset.precio) }})
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
         <button
           type="button"
           [disabled]="prediciendo()"
           (click)="consultarPrediccion()"
-          class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-secondary-container px-5 text-sm font-semibold text-on-secondary-container disabled:opacity-60 sm:w-auto"
+          class="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-4 text-xs font-semibold text-on-primary disabled:opacity-60 cursor-pointer"
         >
-          <span class="material-icons-outlined text-lg" aria-hidden="true">auto_graph</span>
+          <span class="material-icons-outlined text-base" aria-hidden="true">auto_graph</span>
           <span>{{ prediciendo() ? 'Calculando...' : 'Predecir' }}</span>
+        </button>
+
+        <button
+          type="button"
+          [disabled]="simulandoCurva()"
+          (click)="simularCurvaElasticidad()"
+          class="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full bg-secondary-container px-4 text-xs font-semibold text-on-secondary-container disabled:opacity-60 cursor-pointer"
+        >
+          <span class="material-icons-outlined text-base" aria-hidden="true">ssid_chart</span>
+          <span>{{ simulandoCurva() ? 'Simulando...' : 'Simular curva (5 precios)' }}</span>
         </button>
       </div>
 
@@ -60,43 +253,197 @@
       }
 
       @if (prediccionResultado() !== null) {
-        <div class="rounded-2xl bg-primary-container p-5 text-on-primary-container">
-          <p class="text-xs font-semibold uppercase tracking-wider opacity-85">Unidades estimadas</p>
-          <p class="mt-1 text-3xl font-bold tabular-nums">{{ prediccionResultado()!.toFixed(2) }}</p>
-          <p class="mt-1 text-xs">Para un ticket de {{ formatCop(precioConsulta()) }}</p>
+        <div class="rounded-2xl bg-primary-container p-4 text-on-primary-container">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider opacity-85">Unidades estimadas</p>
+              <p class="mt-0.5 text-3xl font-bold tabular-nums">{{ prediccionResultado()!.toFixed(2) }}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-[11px] font-semibold uppercase tracking-wider opacity-85">Ingreso proyectado</p>
+              <p class="mt-0.5 text-base font-bold tabular-nums">
+                {{ formatCop(prediccionResultado()! * precioConsulta()) }}
+              </p>
+            </div>
+          </div>
+          <p class="mt-1 text-xs opacity-85">Para un precio unitario de {{ formatCop(precioConsulta()) }}</p>
+        </div>
+      }
+
+      @if (simulationHistory().length > 0) {
+        <div class="space-y-1.5 border-t border-outline-variant pt-3">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+            Historial de simulaciones
+          </p>
+          <ul class="space-y-1 text-xs">
+            @for (sim of simulationHistory(); track $index) {
+              <li class="flex items-center justify-between rounded-lg bg-surface-container-lowest px-2.5 py-1.5 tabular-nums">
+                <span>{{ formatCop(sim.precio) }}</span>
+                <span class="font-semibold">{{ sim.unidades.toFixed(2) }} uds · {{ formatCop(sim.ingresoEstimado) }}</span>
+              </li>
+            }
+          </ul>
         </div>
       }
     </section>
 
-    <section class="min-w-0 rounded-2xl bg-surface-container-low p-4 sm:p-6 space-y-4">
-      <h2 class="text-base font-bold text-on-surface">Prendas con mayor rotación</h2>
-      @if (revenueChart().labels.length > 0) {
+    <section class="lg:col-span-3 min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-on-surface">Curva de elasticidad precio-demanda</h2>
+          <p class="text-xs text-on-surface-variant">
+            Simula 5 escenarios (±30% respecto al precio objetivo) para detectar el punto óptimo.
+          </p>
+        </div>
+
+        <div role="group" aria-label="Métrica de curva ML" class="inline-flex rounded-full border border-outline-variant bg-surface-container p-0.5 text-xs">
+          <button
+            type="button"
+            (click)="curveMetric.set('revenue')"
+            [attr.aria-pressed]="curveMetric() === 'revenue'"
+            class="rounded-full px-3 py-1 font-semibold cursor-pointer"
+            [class]="curveMetric() === 'revenue' ? 'bg-primary text-on-primary' : 'text-on-surface-variant'"
+          >
+            Ingreso
+          </button>
+          <button
+            type="button"
+            (click)="curveMetric.set('units')"
+            [attr.aria-pressed]="curveMetric() === 'units'"
+            class="rounded-full px-3 py-1 font-semibold cursor-pointer"
+            [class]="curveMetric() === 'units' ? 'bg-primary text-on-primary' : 'text-on-surface-variant'"
+          >
+            Unidades
+          </button>
+        </div>
+      </div>
+
+      @if (curveChart().labels.length > 0) {
         <app-m3-chart
-          type="bar"
-          [labels]="revenueChart().labels"
-          [datasets]="revenueChart().datasets"
-          [currencyFormat]="true"
-          heightClass="h-56"
-          ariaLabel="Gráfica de ingresos por prenda con mayor rotación"
+          type="line"
+          [labels]="curveChart().labels"
+          [datasets]="curveChart().datasets"
+          [currencyFormat]="curveChart().isCurrency"
+          heightClass="h-72"
+          ariaLabel="Curva simulada de precio contra demanda e ingresos"
         />
-      }
-      @if (resumen(); as data) {
-        <ul class="space-y-3">
-          @for (item of data.topProductos; track item.productoId) {
-            <li class="flex items-center justify-between gap-3 rounded-xl bg-surface-container-lowest px-4 py-3 text-sm">
-              <div class="min-w-0">
-                <p class="truncate font-semibold text-on-surface">{{ item.nombre }}</p>
-                <p class="text-xs text-on-surface-variant">SKU {{ item.sku }} · {{ item.unidadesVendidas }} uds</p>
-              </div>
-              <span class="shrink-0 font-bold tabular-nums text-primary">{{ formatCop(item.ingresos) }}</span>
-            </li>
-          } @empty {
-            <li class="text-sm text-on-surface-variant">Registra ventas completadas para calcular rotación.</li>
-          }
-        </ul>
       } @else {
-        <p class="text-sm text-on-surface-variant">Cargando métricas de rotación...</p>
+        <div class="flex h-72 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-outline-variant bg-surface-container p-6 text-center">
+          <span class="material-icons-outlined text-4xl text-primary opacity-75" aria-hidden="true">query_stats</span>
+          <p class="text-sm font-semibold text-on-surface">Curva lista para simular</p>
+          <p class="max-w-md text-xs text-on-surface-variant">
+            Pulsa <strong>Simular curva (5 precios)</strong> para evaluar el comportamiento esperado de la red neuronal en distintos rangos de precio.
+          </p>
+        </div>
       }
     </section>
   </div>
+
+  <!-- Gráficas operativas de rotación y categorías -->
+  <div class="grid gap-6 lg:grid-cols-2">
+    <section class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-bold text-on-surface">Prendas con mayor rotación</h2>
+        <div role="group" aria-label="Métrica de rotación" class="inline-flex rounded-full border border-outline-variant bg-surface-container p-0.5 text-[11px]">
+          <button
+            type="button"
+            (click)="rotationMetric.set('ingresos')"
+            [attr.aria-pressed]="rotationMetric() === 'ingresos'"
+            class="rounded-full px-2.5 py-1 font-semibold cursor-pointer"
+            [class]="rotationMetric() === 'ingresos' ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant'"
+          >
+            COP
+          </button>
+          <button
+            type="button"
+            (click)="rotationMetric.set('unidades')"
+            [attr.aria-pressed]="rotationMetric() === 'unidades'"
+            class="rounded-full px-2.5 py-1 font-semibold cursor-pointer"
+            [class]="rotationMetric() === 'unidades' ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant'"
+          >
+            Uds
+          </button>
+        </div>
+      </div>
+
+      @if (revenueChart().labels.length > 0) {
+        <app-m3-chart
+          type="bar"
+          [horizontal]="true"
+          [labels]="revenueChart().labels"
+          [datasets]="revenueChart().datasets"
+          [currencyFormat]="revenueChart().isCurrency"
+          heightClass="h-60"
+          ariaLabel="Gráfica de prendas con mayor rotación"
+        />
+      } @else {
+        <p class="py-12 text-center text-sm text-on-surface-variant">
+          Registra ventas completadas para visualizar la rotación de prendas.
+        </p>
+      }
+    </section>
+
+    <section class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6 space-y-4">
+      <div>
+        <h2 class="text-base font-bold text-on-surface">Participación por categoría textil</h2>
+        <p class="text-xs text-on-surface-variant">Ingresos facturados o valorización de inventario por línea</p>
+      </div>
+
+      @if (categoryMixChart().labels.length > 0) {
+        <app-m3-chart
+          type="bar"
+          [labels]="categoryMixChart().labels"
+          [datasets]="categoryMixChart().datasets"
+          [currencyFormat]="true"
+          heightClass="h-60"
+          ariaLabel="Gráfica de participación por categoría textil"
+        />
+      } @else {
+        <p class="py-12 text-center text-sm text-on-surface-variant">
+          Sin categorías disponibles para el filtro actual.
+        </p>
+      }
+    </section>
+  </div>
+
+  <!-- Adiciones futuras de IA y Analítica Avanzada -->
+  <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-bold text-on-surface">Módulos predictivos en desarrollo (Roadmap IA)</h2>
+        <p class="text-xs text-on-surface-variant">
+          Capacidades futuras planificadas sobre el historial transaccional y de inventario.
+        </p>
+      </div>
+      <span class="rounded-full bg-primary-container px-3 py-1 text-[11px] font-bold text-on-primary-container">
+        Próximamente
+      </span>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      @for (mod of futureMlModules; track mod.id) {
+        <article class="flex flex-col justify-between gap-3 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-secondary-container text-on-secondary-container">
+                <span class="material-icons-outlined text-lg" aria-hidden="true">{{ mod.icon }}</span>
+              </span>
+              <span class="rounded-full bg-surface-container px-2 py-0.5 text-[10px] font-semibold text-on-surface-variant">
+                Próximamente
+              </span>
+            </div>
+            <h3 class="text-sm font-bold text-on-surface">{{ mod.title }}</h3>
+            <p class="text-xs leading-relaxed text-on-surface-variant">{{ mod.description }}</p>
+          </div>
+          <button
+            type="button"
+            (click)="notifyFutureModule(mod.title)"
+            class="inline-flex min-h-8 w-full items-center justify-center rounded-full border border-outline-variant text-[11px] font-semibold text-primary hover:bg-primary-container cursor-pointer"
+          >
+            {{ mod.tag }}
+          </button>
+        </article>
+      }
+    </div>
+  </section>
 </section>

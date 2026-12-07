@@ -1,4 +1,4 @@
-export type RoleName = 'ADMIN' | 'VENDEDOR' | 'ALMACEN';
+export type RoleName = 'ADMIN' | 'VENDEDOR' | 'ALMACEN' | 'CLIENTE' | 'INVITADO';
 
 export interface UserSummary {
   id: number;
@@ -28,4 +28,5 @@ export interface RegisterPayload {
   username: string;
   email: string;
   password: string;
+  rol?: 'CLIENTE' | 'VENDEDOR';
 }

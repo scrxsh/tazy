@@ -37,7 +37,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           }),
           catchError((refreshErr) => {
             authService.clearSession();
-            void router.navigate(['/login']);
+            if (!router.url.startsWith('/tienda')) {
+              void router.navigate(['/login']);
+            }
             return throwError(() => refreshErr);
           })
         );

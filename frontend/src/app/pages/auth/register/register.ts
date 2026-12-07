@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { getDefaultRouteForRoles } from '../../../common/layout/config/navigation.config';
 import { ToastService } from '../../../core/ui/toast.service';
 import { extractApiError } from '../../../core/utils/format.utils';
 
@@ -18,7 +19,7 @@ import { extractApiError } from '../../../core/utils/format.utils';
           </span>
           <div>
             <h1 class="text-xl font-bold tracking-tight">Crear cuenta en Tazy-SM</h1>
-            <p class="text-xs text-on-surface-variant">Registro inicial con rol Vendedor</p>
+            <p class="text-xs text-on-surface-variant">Elige acceso a tienda online o equipo de ventas</p>
           </div>
         </div>
 
@@ -33,6 +34,40 @@ import { extractApiError } from '../../../core/utils/format.utils';
         }
 
         <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4" novalidate>
+          <fieldset>
+            <legend class="mb-1.5 text-sm font-medium">Tipo de cuenta</legend>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                (click)="selectedRole.set('CLIENTE')"
+                [attr.aria-pressed]="selectedRole() === 'CLIENTE'"
+                class="flex flex-col items-start rounded-2xl border p-3 text-left transition-colors cursor-pointer"
+                [class]="
+                  selectedRole() === 'CLIENTE'
+                    ? 'border-primary bg-primary-container text-on-primary-container'
+                    : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-high'
+                "
+              >
+                <span class="text-xs font-bold">Cliente</span>
+                <span class="text-[11px] opacity-80">Catálogo y tienda</span>
+              </button>
+              <button
+                type="button"
+                (click)="selectedRole.set('VENDEDOR')"
+                [attr.aria-pressed]="selectedRole() === 'VENDEDOR'"
+                class="flex flex-col items-start rounded-2xl border p-3 text-left transition-colors cursor-pointer"
+                [class]="
+                  selectedRole() === 'VENDEDOR'
+                    ? 'border-primary bg-primary-container text-on-primary-container'
+                    : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-high'
+                "
+              >
+                <span class="text-xs font-bold">Vendedor</span>
+                <span class="text-[11px] opacity-80">Caja POS y prendas</span>
+              </button>
+            </div>
+          </fieldset>
+
           <div>
             <label for="reg-username" class="mb-1.5 block text-sm font-medium">Usuario</label>
             <input
@@ -40,7 +75,7 @@ import { extractApiError } from '../../../core/utils/format.utils';
               type="text"
               formControlName="username"
               autocomplete="username"
-              placeholder="Ej. vendedor_camila"
+              placeholder="Ej. camila_style"
               class="min-h-11 w-full rounded-xl border border-outline bg-surface-container-lowest px-3.5 py-2.5 text-sm focus:border-primary"
             />
             @if (form.controls.username.invalid && form.controls.username.touched) {
@@ -81,18 +116,28 @@ import { extractApiError } from '../../../core/utils/format.utils';
           <button
             type="submit"
             [disabled]="submitting()"
-            class="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary hover:opacity-95 disabled:opacity-60"
+            class="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-on-primary hover:opacity-95 disabled:opacity-60 cursor-pointer"
           >
             {{ submitting() ? 'Creando cuenta...' : 'Crear cuenta' }}
           </button>
         </form>
 
-        <p class="mt-6 text-center text-sm text-on-surface-variant">
+        <p class="mt-5 text-center text-sm text-on-surface-variant">
           ¿Ya tienes una cuenta?
           <a routerLink="/login" class="font-semibold text-primary underline underline-offset-4">
             Inicia sesión
           </a>
         </p>
+
+        <div class="mt-4 border-t border-outline-variant pt-4">
+          <a
+            routerLink="/tienda"
+            class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-5 text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors"
+          >
+            <span class="material-icons-outlined text-base text-primary" aria-hidden="true">storefront</span>
+            <span>Ver tienda sin registrarme</span>
+          </a>
+        </div>
       </div>
     </div>
   `,
@@ -105,6 +150,7 @@ export class Register {
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly selectedRole = signal<'CLIENTE' | 'VENDEDOR'>('CLIENTE');
 
   protected readonly form = this.fb.nonNullable.group({
     username: ['', [Validators.required, Validators.minLength(3), Validators.pattern(/^[a-zA-Z0-9._-]+$/)]],
@@ -120,11 +166,11 @@ export class Register {
     this.submitting.set(true);
     this.errorMessage.set(null);
 
-    this.auth.register(this.form.getRawValue()).subscribe({
+    this.auth.register({ ...this.form.getRawValue(), rol: this.selectedRole() }).subscribe({
       next: (res) => {
         this.submitting.set(false);
         this.toast.show(`Cuenta creada para ${res.user.username}`, 'success');
-        void this.router.navigate(['/dashboard']);
+        void this.router.navigate([getDefaultRouteForRoles(res.user.roles)]);
       },
       error: (err) => {
         this.submitting.set(false);

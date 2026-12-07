@@ -39,10 +39,28 @@ describe(Usuarios, () => {
     await expect.poll(() => document.querySelector('table')).not.toBeNull();
   });
 
-  it('oculta la pestaña de Cuentas y Roles para un vendedor', async () => {
-    const { getTabLabels } = mountUsuarios({ clientes: [], roles: ['VENDEDOR'] });
+  it('oculta Empleados, Cuentas y acciones de edicion para un vendedor', async () => {
+    const { getTabLabels, getBodyText } = mountUsuarios({
+      clientes: [
+        {
+          id: 1,
+          nombre: 'Laura Gomez',
+          n_documento: 10539999,
+          email: 'laura@correo.com',
+          telefono: '3109998877',
+          direccion: 'Centro',
+          activo: true,
+        },
+      ],
+      roles: ['VENDEDOR'],
+    });
 
-    await expect.poll(() => getTabLabels()).toEqual(['Clientes (0)', 'Empleados (1)']);
+    await expect.poll(() => getTabLabels()).toEqual(['Clientes (1)']);
+    expect(getBodyText()).toContain('Laura Gomez');
+    expect(getBodyText()).toContain('Solo lectura');
+    expect(getBodyText()).not.toContain('Nuevo cliente');
+    expect(document.querySelector('button[aria-label*="Editar cliente"]')).toBeNull();
+    expect(document.querySelector('button[aria-label*="Desactivar cliente"]')).toBeNull();
   });
 
   it('muestra la pestaña de Cuentas y Roles para administrador', async () => {

@@ -12,6 +12,7 @@ export class LayoutUiService {
   readonly sidebarCollapsed = signal<boolean>(this.readCollapsedState());
   readonly activeOverlay = signal<LayoutOverlayId>('none');
   readonly mobileMoreOpen = signal<boolean>(false);
+  readonly chatbotOpen = signal<boolean>(false);
 
   readonly settingsOpen = computed(() => this.activeOverlay() === 'settings');
   readonly notificationsOpen = computed(() => this.activeOverlay() === 'notifications');
@@ -43,22 +44,36 @@ export class LayoutUiService {
 
   openSettings(): void {
     this.mobileMoreOpen.set(false);
+    this.chatbotOpen.set(false);
     this.activeOverlay.set('settings');
   }
 
   openNotifications(): void {
     this.mobileMoreOpen.set(false);
+    this.chatbotOpen.set(false);
     this.activeOverlay.set('notifications');
   }
 
   openProfile(): void {
     this.mobileMoreOpen.set(false);
+    this.chatbotOpen.set(false);
     this.activeOverlay.set('profile');
   }
 
   openSupport(): void {
     this.mobileMoreOpen.set(false);
+    this.chatbotOpen.set(false);
     this.activeOverlay.set('support');
+  }
+
+  toggleChatbot(): void {
+    this.mobileMoreOpen.set(false);
+    this.activeOverlay.set('none');
+    this.chatbotOpen.update((v) => !v);
+  }
+
+  closeChatbot(): void {
+    this.chatbotOpen.set(false);
   }
 
   closeOverlay(): void {
@@ -67,6 +82,7 @@ export class LayoutUiService {
 
   toggleMobileMore(): void {
     this.activeOverlay.set('none');
+    this.chatbotOpen.set(false);
     this.mobileMoreOpen.update((v) => !v);
   }
 
@@ -77,6 +93,7 @@ export class LayoutUiService {
   closeAllOverlays(): void {
     this.activeOverlay.set('none');
     this.mobileMoreOpen.set(false);
+    this.chatbotOpen.set(false);
   }
 
   private readCollapsedState(): boolean {

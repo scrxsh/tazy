@@ -9,7 +9,7 @@ import {
 import { ProductoDto } from '../../core/repositories/catalogo.repository';
 
 describe(Productos, () => {
-  it('muestra productos con alerta de stock bajo y oculta botones de edicion a vendedor', async () => {
+  it('muestra productos con alerta de stock bajo y permite gestion al vendedor en Productos', async () => {
     TestBed.configureTestingModule({
       imports: [Productos],
       providers: [...provideAllTazyFakes()],
@@ -45,7 +45,9 @@ describe(Productos, () => {
     TestBed.createComponent(Productos);
 
     await expect.poll(() => document.body.textContent ?? '').toContain('Camiseta Oversize');
-    expect(document.body.textContent).not.toContain('Nuevo producto');
+    expect(document.body.textContent).toContain('Nuevo producto');
+    expect(document.querySelector('button[aria-label="Editar Camiseta Oversize"]')).not.toBeNull();
+    expect(document.querySelector('button[aria-label="Desactivar Camiseta Oversize"]')).not.toBeNull();
   });
 
   it('permite registrar un nuevo producto sin adjuntar archivo de imagen', async () => {
@@ -137,5 +139,84 @@ describe(Productos, () => {
     tableBtn.click();
 
     await expect.poll(() => document.querySelector('table')).not.toBeNull();
+  });
+
+  it('filtra por talla, estado de stock y rango de precios, y abre el dialogo futuro de escaner de barras', async () => {
+    const sample: ProductoDto[] = [
+      {
+        id: 1,
+        sku: 'CAM-01',
+        nombre: 'Camisa Oxford',
+        color: 'Blanco',
+        descripcion: null,
+        precio: 70000,
+        pIva: 0.19,
+        precioFinal: 83300,
+        stock: 15,
+        stockMinimo: 5,
+        stockBajo: false,
+        tipo: 'Camisa',
+        talla: 'M',
+        imgPrenda: '',
+        imagenUrl: null,
+        idProveedor: null,
+        nombreProveedor: null,
+        activo: true,
+      },
+      {
+        id: 2,
+        sku: 'CHA-02',
+        nombre: 'Chaqueta Cuero',
+        color: 'Negro',
+        descripcion: null,
+        precio: 200000,
+        pIva: 0.19,
+        precioFinal: 238000,
+        stock: 0,
+        stockMinimo: 3,
+        stockBajo: true,
+        tipo: 'Chaqueta',
+        talla: 'L',
+        imgPrenda: '',
+        imagenUrl: null,
+        idProveedor: null,
+        nombreProveedor: null,
+        activo: true,
+      },
+    ];
+
+    TestBed.configureTestingModule({
+      imports: [Productos],
+      providers: [...provideAllTazyFakes()],
+    });
+    TestBed.inject(ProductoRepositoryFake).configure(sample);
+    TestBed.createComponent(Productos);
+
+    await expect.poll(() => document.body.textContent ?? '').toContain('Camisa Oxford');
+
+    const tallaSelect = document.querySelector('#prod-talla') as HTMLSelectElement;
+    const optionL = Array.from(tallaSelect.options).find((o) => o.textContent?.trim() === 'L')!;
+    optionL.selected = true;
+    tallaSelect.value = optionL.value;
+    tallaSelect.dispatchEvent(new Event('change', { bubbles: true }));
+
+    await expect.poll(() => document.body.textContent ?? '').not.toContain('Camisa Oxford');
+    expect(document.body.textContent ?? '').toContain('Chaqueta Cuero');
+
+    const clearBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Limpiar')
+    ) as HTMLButtonElement;
+    clearBtn.click();
+
+    await expect.poll(() => document.body.textContent ?? '').toContain('Camisa Oxford');
+
+    const scanBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Escanear código')
+    ) as HTMLButtonElement;
+    scanBtn.click();
+
+    await expect
+      .poll(() => document.querySelector('#barcode-dialog-title')?.textContent ?? '')
+      .toContain('Escáner de código de barras');
   });
 });

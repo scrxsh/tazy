@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
-import { SIDEBAR_NAV_ITEMS, filterNavByRoles } from '../config/navigation.config';
+import { SIDEBAR_NAV_ITEMS, filterNavByRoles, getDefaultRouteForRoles } from '../config/navigation.config';
 import { LayoutUiService } from '../services/layout-ui.service';
 
 @Component({
@@ -26,6 +26,7 @@ export class Sidebar {
   protected readonly visibleItems = computed(() =>
     filterNavByRoles(SIDEBAR_NAV_ITEMS, this.auth.roles())
   );
+  protected readonly homeRoute = computed(() => getDefaultRouteForRoles(this.auth.roles()));
 
   protected handleToggleCollapse(): void {
     this.layoutUi.toggleSidebar();

@@ -13,8 +13,10 @@ type ProfileTab = 'account' | 'session' | 'shortcuts';
 
 const ROLE_DESCRIPTIONS: Record<RoleName, string> = {
   ADMIN: 'Control total de inventario, POS, cuentas, roles, analítica y reportes PDF.',
-  VENDEDOR: 'Operación de punto de venta POS, clientes y emisión de facturas JasperReports.',
+  VENDEDOR: 'Operación de punto de venta POS, catálogo de productos y consulta de clientes.',
   ALMACEN: 'Gestión de catálogo de prendas, carga de imágenes y directorio de proveedores.',
+  CLIENTE: 'Acceso a tienda e-commerce, vista rápida de prendas y bolsa de compras.',
+  INVITADO: 'Exploración pública del catálogo de prendas sin necesidad de registro.',
 };
 
 @Component({

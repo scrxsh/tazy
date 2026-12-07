@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { RoleName } from './auth.models';
+import { getDefaultRouteForRoles } from '../../common/layout/config/navigation.config';
 
 export const authGuard: CanActivateFn = () => {
   const platformId = inject(PLATFORM_ID);
@@ -27,7 +28,20 @@ export const guestGuard: CanActivateFn = () => {
   if (!auth.isAuthenticated()) {
     return true;
   }
-  return router.createUrlTree(['/dashboard']);
+  return router.createUrlTree([getDefaultRouteForRoles(auth.roles())]);
+};
+
+export const homeRedirectGuard: CanActivateFn = () => {
+  const platformId = inject(PLATFORM_ID);
+  if (!isPlatformBrowser(platformId)) {
+    return true;
+  }
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  if (!auth.isAuthenticated()) {
+    return router.createUrlTree(['/login']);
+  }
+  return router.createUrlTree([getDefaultRouteForRoles(auth.roles())]);
 };
 
 export const roleGuard = (allowedRoles: readonly RoleName[]): CanActivateFn => {
@@ -44,6 +58,6 @@ export const roleGuard = (allowedRoles: readonly RoleName[]): CanActivateFn => {
     if (auth.hasAnyRole(allowedRoles)) {
       return true;
     }
-    return router.createUrlTree(['/dashboard']);
+    return router.createUrlTree([getDefaultRouteForRoles(auth.roles())]);
   };
 };

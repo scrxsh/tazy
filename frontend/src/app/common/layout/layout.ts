@@ -6,6 +6,7 @@ import { NotificationsModal } from '../../shared/overlays/notifications-modal/no
 import { ProfileModal } from '../../shared/overlays/profile-modal/profile-modal';
 import { SettingsModal } from '../../shared/overlays/settings-modal/settings-modal';
 import { SupportModal } from '../../shared/overlays/support-modal/support-modal';
+import { ChatbotFab } from '../../shared/ui/chatbot-fab/chatbot-fab';
 import { BottomNav } from './bottom-nav/bottom-nav';
 import { Navbar } from './navbar/navbar';
 import { LayoutUiService } from './services/layout-ui.service';
@@ -23,6 +24,7 @@ import { Sidebar } from './sidebar/sidebar';
     NotificationsModal,
     ProfileModal,
     SupportModal,
+    ChatbotFab,
   ],
   host: {
     '(document:keydown.escape)': 'onEscape()',

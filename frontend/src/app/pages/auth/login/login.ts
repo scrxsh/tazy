@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { getDefaultRouteForRoles } from '../../../common/layout/config/navigation.config';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import { extractApiError } from '../../../core/utils/format.utils';
@@ -115,11 +116,21 @@ import { extractApiError } from '../../../core/utils/format.utils';
         </form>
 
         <p class="mt-6 text-center text-sm text-on-surface-variant">
-          ¿No tienes cuenta de vendedor?
+          ¿No tienes cuenta?
           <a routerLink="/register" class="font-semibold text-primary underline underline-offset-4">
             Regístrate aquí
           </a>
         </p>
+
+        <div class="mt-4 border-t border-outline-variant pt-4">
+          <a
+            routerLink="/tienda"
+            class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-5 text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors"
+          >
+            <span class="material-icons-outlined text-base text-primary" aria-hidden="true">storefront</span>
+            <span>Explorar tienda sin registro (Invitado)</span>
+          </a>
+        </div>
       </div>
     </div>
   `,
@@ -161,7 +172,7 @@ export class Login {
       next: (res) => {
         this.submitting.set(false);
         this.toast.show(`Bienvenido, ${res.user.username}`, 'success');
-        void this.router.navigate(['/dashboard']);
+        void this.router.navigate([getDefaultRouteForRoles(res.user.roles)]);
       },
       error: (err) => {
         this.submitting.set(false);

@@ -17,6 +17,14 @@ describe(Sidebar, () => {
       .toEqual(['Dashboard', 'Productos', 'Proveedores', 'Personas', 'Analítica ML']);
   });
 
+  it('oculta Dashboard y Proveedores para usuarios con rol VENDEDOR', async () => {
+    const { getNavLabels } = mountSidebar('VENDEDOR');
+
+    await expect
+      .poll(() => getNavLabels())
+      .toEqual(['Ventas y POS', 'Productos', 'Personas', 'Analítica ML', 'Reportes']);
+  });
+
   it('muestra rutas operativas para ADMIN e incluye modales de Soporte, Configuración y Cerrar sesión', async () => {
     const { getNavLabels, authFake, layoutUi } = mountSidebar('ADMIN');
 

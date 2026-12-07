@@ -71,8 +71,8 @@ export class Usuarios implements OnInit {
   protected readonly editingPersonaId = signal<number | null>(null);
   protected readonly deleteTarget = signal<{ tipo: 'cliente' | 'empleado'; id: number; nombre: string } | null>(null);
 
-  protected readonly canManageClientes = computed(() => this.auth.hasAnyRole(['ADMIN', 'VENDEDOR']));
-  protected readonly canViewEmpleados = computed(() => this.auth.hasAnyRole(['ADMIN', 'VENDEDOR']));
+  protected readonly canManageClientes = computed(() => this.auth.hasAnyRole(['ADMIN']));
+  protected readonly canViewEmpleados = computed(() => this.auth.hasAnyRole(['ADMIN']));
   protected readonly isAdmin = computed(() => this.auth.hasAnyRole(['ADMIN']));
 
   protected readonly clientesFiltrados = computed(() => {
@@ -135,7 +135,7 @@ export class Usuarios implements OnInit {
     cargo: ['Vendedor', [Validators.maxLength(60)]],
   });
 
-  protected readonly availableRoles: RoleName[] = ['ADMIN', 'VENDEDOR', 'ALMACEN'];
+  protected readonly availableRoles: RoleName[] = ['ADMIN', 'VENDEDOR', 'ALMACEN', 'CLIENTE'];
   protected readonly selectedRoles = signal<RoleName[]>(['VENDEDOR']);
   protected readonly usuarioForm = this.fb.nonNullable.group({
     username: ['', [Validators.required, Validators.minLength(3), Validators.pattern(/^[a-zA-Z0-9._-]+$/)]],

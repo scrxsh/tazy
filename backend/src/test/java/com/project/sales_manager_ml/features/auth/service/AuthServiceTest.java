@@ -132,6 +132,32 @@ class AuthServiceTest {
     }
 
     @Test
+    void registerAssignsClienteRoleWhenRequested() {
+        RolEntity rolCliente = RolEntity.builder().id(4L).nombre(RoleName.CLIENTE).build();
+        UserDetails userDetails = User.builder()
+                .username("cliente1")
+                .password("hashed")
+                .authorities("ROLE_CLIENTE")
+                .build();
+
+        when(usuarioRepository.existsByUsernameIgnoreCase("cliente1")).thenReturn(false);
+        when(usuarioRepository.existsByEmailIgnoreCase("cliente1@tazy.local")).thenReturn(false);
+        when(rolRepository.findByNombre(RoleName.CLIENTE)).thenReturn(Optional.of(rolCliente));
+        when(passwordEncoder.encode("Clave1234!")).thenReturn("hashed");
+        when(usuarioRepository.save(any())).thenAnswer(inv -> {
+            UsuarioEntity u = inv.getArgument(0);
+            u.setId(11L);
+            return u;
+        });
+        when(userDetailsService.loadUserByUsername("cliente1")).thenReturn(userDetails);
+        when(refreshTokenRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        AuthResponse response = authService.register(new RegisterRequest("cliente1", "cliente1@tazy.local", "Clave1234!", RoleName.CLIENTE));
+
+        assertEquals(java.util.List.of("CLIENTE"), response.user().roles());
+    }
+
+    @Test
     void refreshRotatesTokenAndRevokesPrevious() {
         UsuarioEntity usuario = UsuarioEntity.builder()
                 .id(5L)

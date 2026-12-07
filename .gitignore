@@ -165,3 +165,4 @@ docs/bruno
 
 # VS Code
 .vscode/
+.agents/

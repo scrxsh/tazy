@@ -45,7 +45,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/logout",
                                 "/error"
                         ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/uploads/images/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/uploads/images/**", "/api/v1/productos", "/api/v1/productos/**").permitAll()
                         .requestMatchers("/api/v1/usuarios/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/prediccion/entrenar").hasRole("ADMIN")
                         .anyRequest().authenticated()
