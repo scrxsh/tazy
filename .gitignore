@@ -162,3 +162,6 @@ docs/bruno
 .env.*.local
 !.env.example
 !**/.env.example
+
+# VS Code
+.vscode/
