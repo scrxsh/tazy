@@ -1,82 +1,63 @@
-## Tazy-SM
-Este software es un sistema web en pruebas, inteligente de gestión de ventas desarrollado para microempresas textiles en Chiquinquirá. Integra el seguimiento de ventas tradicional con análisis predictivo y deep learning, brindando soporte a la toma de decisiones y mejorando el rendimiento del negocio de microempresas. Creado por Will ZP y Miguel Sierra, expuesto en el trabajo de grado titulado "Software de Gestión de Ventas para microempresas textiles en el municipio de Chiquinquirá, con Análisis Predictivo y Machine Learning". 
+# Tazy-SM
 
-### Tecnologías expuestas
-- **Backend**: Framework Spring Boot junto al gestor de bases de datos - MYSQL 8.4.
-    - **Librerias y recursos**: DeepLearning4j, DataVec, Jasperreports*
-- **Frontend**: Javascript Vanilla con la librería de CSS Tailwind utlizando los recursos de [Flowbite](https://flowbite.com/docs/getting-started/introduction/)* y con la API de JS de WebComponentes. (A futuro estimamos una migración extendida para Angular)
-  - **Librerias y recursos**: Chart.JS*
- 
-### Modulos
-- **Inventario ->** Apartado donde se registran, se eliminan y se modifican las existencias de los productos, ademas permite la visualización de productos a clientes.
-- **Gestión de Usuarios ->** Apartado donde se registran los usuarios tanto de vendedores, proveedores y los clientes finales.
-- **Ventas ->**  Apartado donde se registran las compras del usuario y se genera su respectiva factura electronica de acuerdo a las normas de la [DIAN](https://www.dian.gov.co/normatividad/Normatividad/Resoluci%C3%B3n%20000167%20de%2030-12-2021.pdf) (Dirección de Impuestos y Aduanas Nacionales) en Colombia. 
-- **Modelo de ventas esperadas ->** Modulo donde se genera un modelo de red neuronal que determine la cantidad de ventas de cierto producto de acuerdo a datos historicos.
+Sistema web de gestión comercial, inventario, punto de venta (POS), facturación PDF y analítica predictiva para microempresas textiles.
 
-### Funciones esperadas*
-- Conexión mediante BD en el gestor de BD de MYSQL WORKBENCH 8.0 CE para el registro de Inventario, Usuarios, Proveedores y Usuarios.
-- En la parte del Backend se creará una API REST con el framework de JAVA, Spring Boot y sus dependencias: Spring Web, Spring Data JPA, MYSQL Driver y Lombok, y sus librerias DeepLearning4j, DataVec, Jasperreports*
-- En la parte del Fronted se consumira el API con ayuda de la herramienta POSTMAN, posteriormente se hará la conexión entre frontend y backend con JavaScript Vanilla, finalmente se hará el diseño de la web con HTML, CSS y el Framework tailwindcss. 
-- Control y registro de una microempresas con los modulos expuestos. Ademas de generar ventas esperadas a los productos textiles.
+## Ramas del repositorio
+- `master`: Implementación principal con **Spring Boot 4.2.0 (Java 25) + Spring Security 7 JWT/Roles + MySQL + JasperReports + DeepLearning4j** en el backend y **Angular 21 (SSR + Signals + Material Design 3 con Tailwind CSS 4)** en el frontend.
+- `tazy-rust`: Rama preparada para la futura migración del backend a Rust (actualmente reservada sin código Rust).
 
-## Angular
+---
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.1.4.
+## Arquitectura y funcionalidades principales
 
-## Development server
+### Backend (`backend/`)
+- **Seguridad JWT + RBAC (`ADMIN`, `VENDEDOR`, `ALMACEN`):** Access tokens cortos + Refresh tokens rotatorios con detección de reúso en base de datos, contraseñas con BCrypt(12), respuestas RFC 9457 `ProblemDetail` (`application/problem+json`).
+- **Configuración segura por `.env`:** Carga nativa mediante `spring.config.import` desde `.env` en la raíz (plantilla versionada en [`.env.example`](.env.example)).
+- **Base de datos rediseñada:** Esquema normalizado en [`backend/src/main/resources/db/schema.sql`](backend/src/main/resources/db/schema.sql) con `DECIMAL(12,2)`, historial inmutable en `detalle_venta`, bloqueo pesimista `FOR UPDATE` en stock y borrado lógico.
+- **Gestión segura de imágenes:** Carga `multipart/form-data` con validación de MIME, verificación de *magic bytes* (PNG/JPEG/WebP), tamaño máximo de 5 MB y protección contra *path traversal*.
+- **Facturación PDF con JasperReports:** Se mantiene intacta la plantilla [`factura_venta.jrxml`](backend/src/main/resources/reports/factura_venta.jrxml) / `.jasper`.
+- **Analítica predictiva ML:** Módulo `predictionModules` preservado con DeepLearning4j para predicción por precio y entrenamiento protegido para `ADMIN`.
 
-To start a local development server, run:
+### Frontend (`frontend/`)
+- **Angular 21 con Material Design 3 usando únicamente Tailwind CSS 4:** Tokens M3 completos (tema claro y oscuro persistente), navegación adaptativa (Drawer/Rail), diálogos nativos accesibles (`<dialog>`) y cero librerías externas de componentes UI.
+- **Vistas completas conectadas al API:** Login/Registro, Dashboard con KPIs y alertas de stock, Catálogo de Productos con carga/preview de imágenes, Proveedores, POS y Facturación PDF, Personas y Cuentas (Clientes, Empleados, Roles), Analítica ML y Reportes CSV/PDF.
 
+---
+
+## Puesta en marcha local
+
+### 1. Variables de entorno y Base de Datos
 ```bash
-ng serve
+cp .env.example .env
+# Edita .env con tu usuario/clave de MySQL y genera un JWT_SECRET Base64 >= 256 bits:
+openssl rand -base64 48
+```
+Opcionalmente carga el esquema manual en MySQL:
+```bash
+mysql -u root -p < backend/src/main/resources/db/schema.sql
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
+### 2. Backend (Java 25 + Maven)
 ```bash
-ng generate component component-name
+cd backend
+mvn spring-boot:run
+# Pruebas unitarias y de seguridad:
+mvn test
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
+### 3. Frontend (Node 24 + Angular 21)
 ```bash
-ng generate --help
+cd frontend
+npm ci
+npm start
+# Pruebas y build de producción:
+npx ng test --watch=false
+npm run build
 ```
 
-## Building
+---
 
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
-
-> La ciencia de hoy, es la tecnología del mañana. — Edward Teller
+## Documentación adicional
+- [Guía de pruebas de API (Bruno y cURL)](docs/API_TESTING.md)
+- [Colección lista para Bruno API (OpenCollection 1.0.0)](docs/bruno/opencollection.yml)
+- [Diseño y diagrama de base de datos](docs/DATABASE_SCHEMA.md)
