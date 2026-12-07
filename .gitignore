@@ -143,12 +143,22 @@ replay_pid*
 # Ignorar carpetas de archivos generados
 backend/uploads/
 backend/target/
-backend/src/test
 backend/src/main/resources/models
+backend/uploads/models/
 backend/.idea
+backend/test
 backend/HELP.md
 # End of https://www.toptal.com/developers/gitignore/api/java,intellij
 
 #Frontend Ignorar
 frontend/node_modules/
 frontend/.angular
+frontend/dist/
+docs/bruno
+# Variables de entorno sensibles
+.env
+**/.env
+.env.local
+.env.*.local
+!.env.example
+!**/.env.example
