@@ -1,9 +1,10 @@
 package com.project.sales_manager_ml.predictionModules;
 
-import com.project.sales_manager_ml.modules.sellsManager.VentaModel;
-import com.project.sales_manager_ml.modules.sellsManager.VentaRepository;
-import com.project.sales_manager_ml.modules.sellsManager.details.DetalleVentaModel;
-import com.project.sales_manager_ml.modules.sellsManager.details.DetalleVentaRepository;
+import com.project.sales_manager_ml.features.ventas.model.DetalleVentaEntity;
+import com.project.sales_manager_ml.features.ventas.model.EstadoVenta;
+import com.project.sales_manager_ml.features.ventas.model.VentaEntity;
+import com.project.sales_manager_ml.features.ventas.repository.DetalleVentaRepository;
+import com.project.sales_manager_ml.features.ventas.repository.VentaRepository;
 import org.nd4j.linalg.api.ndarray.INDArray;
 import org.nd4j.linalg.factory.Nd4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,23 +21,25 @@ public class VentaDataService {
     @Autowired
     DetalleVentaRepository detalleVentaRepository;
 
+    public INDArray cargarVentas() {
+        List<VentaEntity> ventas = ventaRepository.findAll();
 
-    public INDArray cargarVentas(){
-        List<VentaModel> ventas = ventaRepository.findAll();
-
-        if (ventas.isEmpty()){
+        if (ventas.isEmpty()) {
             throw new IllegalStateException("No hay ninguna venta registrada");
         }
 
         List<double[]> filas = new ArrayList<>();
-        for(VentaModel venta: ventas){
-            List<DetalleVentaModel> detalles = detalleVentaRepository.findByVentaId(venta.getId());
-            for (DetalleVentaModel detalle: detalles){
-                filas.add(new double[]{venta.getTotalPagado(), detalle.getCantidad()});
+        for (VentaEntity venta : ventas) {
+            if (venta.getEstado() == EstadoVenta.ANULADA) {
+                continue;
+            }
+            List<DetalleVentaEntity> detalles = detalleVentaRepository.findByVentaId(venta.getId());
+            for (DetalleVentaEntity detalle : detalles) {
+                filas.add(new double[]{venta.getTotalPagado().doubleValue(), detalle.getCantidad()});
             }
         }
 
-        if(filas.isEmpty()){
+        if (filas.isEmpty()) {
             throw new IllegalStateException("No hay datos disponibles en detalles");
         }
 

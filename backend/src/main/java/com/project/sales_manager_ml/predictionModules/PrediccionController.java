@@ -3,17 +3,17 @@ package com.project.sales_manager_ml.predictionModules;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("api/prediccion")
-@CrossOrigin("*")
-
+@RequestMapping("/api/prediccion")
 public class PrediccionController {
     @Autowired
     PrediccionService prediccionService;
 
     @PostMapping("/entrenar")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<String> entrenarModelo() {
         prediccionService.inicializarModelo();
         prediccionService.entrenarModelo();
@@ -21,7 +21,8 @@ public class PrediccionController {
     }
 
     @GetMapping("/valor_venta")
-    public ResponseEntity<?> predecirVenta(@RequestParam double precio){
+    @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR', 'ALMACEN')")
+    public ResponseEntity<?> predecirVenta(@RequestParam double precio) {
         try {
             double prediccionRealizada = prediccionService.predecirVenta(precio);
             return ResponseEntity.ok(prediccionRealizada);
