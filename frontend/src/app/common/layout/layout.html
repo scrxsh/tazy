@@ -1,9 +1,35 @@
-<div class="bg-linear-to-r from-gray-100 to-gray-50">
-    <app-sidebar></app-sidebar>
-    <main class="ml-64 h-screen overflow-y-auto p-3.5">
-        <app-navbar></app-navbar>
-        <section class="space-y-6 bg-white mt-6 p-4 rounded-lg shadow-2xl">
-            <router-outlet />
-        </section>
+<div class="flex min-h-dvh w-full overflow-x-clip bg-surface text-on-surface">
+  <app-sidebar />
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <app-navbar />
+    <main class="min-w-0 flex-1 px-3 py-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:p-6 md:pb-8">
+      <div class="mx-auto w-full max-w-7xl m3-panel-enter">
+        <router-outlet />
+      </div>
     </main>
+  </div>
+
+  <app-bottom-nav />
+
+  @defer (when layoutUi.settingsOpen()) {
+    @if (layoutUi.settingsOpen()) {
+      <app-settings-modal />
+    }
+  }
+  @defer (when layoutUi.notificationsOpen()) {
+    @if (layoutUi.notificationsOpen()) {
+      <app-notifications-modal />
+    }
+  }
+  @defer (when layoutUi.profileOpen()) {
+    @if (layoutUi.profileOpen()) {
+      <app-profile-modal />
+    }
+  }
+  @defer (when layoutUi.supportOpen()) {
+    @if (layoutUi.supportOpen()) {
+      <app-support-modal />
+    }
+  }
 </div>

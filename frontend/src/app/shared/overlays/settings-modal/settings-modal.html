@@ -1,0 +1,342 @@
+<div class="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+  <div
+    class="fixed inset-0 bg-on-surface/50 m3-fade-in"
+    (click)="close()"
+    aria-hidden="true"
+  ></div>
+
+  <section
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-modal-title"
+    class="relative z-10 flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface-container-low text-on-surface shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl m3-dialog-enter"
+  >
+    <header class="flex items-center justify-between gap-3 border-b border-outline-variant px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-4">
+      <div class="flex min-w-0 items-center gap-3">
+        <span
+          class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container"
+          aria-hidden="true"
+        >
+          <span class="material-icons-outlined text-xl">palette</span>
+        </span>
+        <div class="min-w-0">
+          <h2 id="settings-modal-title" class="truncate text-base font-bold text-on-surface sm:text-lg">
+            Configuración y Temas
+          </h2>
+          <p class="text-xs text-on-surface-variant">
+            Personaliza la paleta Material Design 3, densidad y accesibilidad visual
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="close()"
+        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer"
+        aria-label="Cerrar configuración"
+      >
+        <span class="material-icons-outlined text-xl" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <div
+      class="flex flex-nowrap gap-2 overflow-x-auto border-b border-outline-variant bg-surface-container px-4 py-2.5 sm:flex-wrap sm:px-6 sm:py-3 no-scrollbar"
+      role="tablist"
+    >
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'themes'"
+        (click)="activeTab.set('themes')"
+        class="inline-flex shrink-0 min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors cursor-pointer"
+        [class]="
+          activeTab() === 'themes'
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'text-on-surface-variant hover:bg-surface-container-high'
+        "
+      >
+        <span class="material-icons-outlined text-base" aria-hidden="true">palette</span>
+        <span>Temas</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'interface'"
+        (click)="activeTab.set('interface')"
+        class="inline-flex shrink-0 min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors cursor-pointer"
+        [class]="
+          activeTab() === 'interface'
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'text-on-surface-variant hover:bg-surface-container-high'
+        "
+      >
+        <span class="material-icons-outlined text-base" aria-hidden="true">tune</span>
+        <span>Interfaz</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'accessibility'"
+        (click)="activeTab.set('accessibility')"
+        class="inline-flex shrink-0 min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors cursor-pointer"
+        [class]="
+          activeTab() === 'accessibility'
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'text-on-surface-variant hover:bg-surface-container-high'
+        "
+      >
+        <span class="material-icons-outlined text-base" aria-hidden="true">accessibility_new</span>
+        <span>Accesibilidad</span>
+      </button>
+    </div>
+
+    <div class="flex-1 space-y-6 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+      @if (activeTab() === 'themes') {
+        <div class="space-y-6 m3-panel-enter">
+          <section>
+            <h3 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+              Modo de iluminación
+            </h3>
+            <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              @for (opt of lightingOptions; track opt.id) {
+                <button
+                  type="button"
+                  (click)="theme.setLightingMode(opt.id)"
+                  class="flex min-h-11 flex-col items-center justify-center gap-1 rounded-2xl border p-3 text-xs font-semibold transition-all cursor-pointer"
+                  [class]="
+                    theme.lightingMode() === opt.id
+                      ? 'border-primary bg-primary-container text-on-primary-container'
+                      : 'border-outline-variant bg-surface-container text-on-surface hover:bg-surface-container-high'
+                  "
+                >
+                  <span class="material-icons-outlined text-xl" aria-hidden="true">{{ opt.icon }}</span>
+                  <span>{{ opt.label }}</span>
+                </button>
+              }
+            </div>
+          </section>
+
+          <section>
+            <h3 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+              Paleta de colores Material 3
+            </h3>
+            <div class="grid gap-3 sm:grid-cols-2">
+              @for (preset of presets; track preset.id) {
+                <button
+                  type="button"
+                  (click)="theme.setPalette(preset.id)"
+                  class="flex items-start justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer"
+                  [class]="
+                    theme.palette() === preset.id
+                      ? 'border-primary bg-primary-container/50 text-on-surface'
+                      : 'border-outline-variant bg-surface-container hover:bg-surface-container-high'
+                  "
+                >
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      @for (swatch of preset.swatches; track swatch) {
+                        <span
+                          class="inline-block h-4 w-4 rounded-full border border-outline-variant"
+                          [style.background-color]="swatch"
+                          aria-hidden="true"
+                        ></span>
+                      }
+                      <span class="ml-1 text-sm font-bold text-on-surface">{{ preset.name }}</span>
+                    </div>
+                    <p class="mt-1.5 text-xs text-on-surface-variant">{{ preset.description }}</p>
+                  </div>
+
+                  @if (theme.palette() === preset.id) {
+                    <span class="material-icons-outlined shrink-0 text-primary" aria-hidden="true">
+                      check_circle
+                    </span>
+                  }
+                </button>
+              }
+            </div>
+          </section>
+
+          <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4">
+            <p class="mb-2.5 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+              Vista previa en vivo
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-on-primary">
+                Acción primaria
+              </span>
+              <span class="rounded-full bg-secondary-container px-3.5 py-1.5 text-xs font-semibold text-on-secondary-container">
+                Contenedor activo
+              </span>
+              <span class="rounded-full bg-tertiary-container px-3.5 py-1.5 text-xs font-semibold text-on-tertiary-container">
+                Acento M3
+              </span>
+              <span class="rounded-full bg-success-container px-3 py-1 text-xs font-semibold text-on-success-container">
+                Stock óptimo
+              </span>
+            </div>
+          </section>
+        </div>
+      } @else if (activeTab() === 'interface') {
+        <div class="space-y-6 m3-panel-enter">
+          <section>
+            <h3 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+              Densidad de componentes
+            </h3>
+            <div class="grid gap-2.5 sm:grid-cols-3">
+              @for (opt of densityOptions; track opt.id) {
+                <button
+                  type="button"
+                  (click)="theme.setDensity(opt.id)"
+                  class="rounded-2xl border p-3.5 text-left transition-colors cursor-pointer"
+                  [class]="
+                    theme.density() === opt.id
+                      ? 'border-primary bg-primary-container text-on-primary-container'
+                      : 'border-outline-variant bg-surface-container text-on-surface hover:bg-surface-container-high'
+                  "
+                >
+                  <p class="text-sm font-bold">{{ opt.label }}</p>
+                  <p class="mt-1 text-xs opacity-85">{{ opt.hint }}</p>
+                </button>
+              }
+            </div>
+          </section>
+
+          <section>
+            <h3 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+              Escala tipográfica base
+            </h3>
+            <div class="grid gap-2.5 sm:grid-cols-3">
+              @for (scale of fontScales; track scale.size) {
+                <button
+                  type="button"
+                  (click)="theme.setFontScale(scale.size)"
+                  class="min-h-11 rounded-2xl border px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
+                  [class]="
+                    theme.fontScale() === scale.size
+                      ? 'border-primary bg-primary-container text-on-primary-container'
+                      : 'border-outline-variant bg-surface-container text-on-surface hover:bg-surface-container-high'
+                  "
+                >
+                  {{ scale.label }}
+                </button>
+              }
+            </div>
+          </section>
+
+          <section class="flex items-center justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container p-4">
+            <div>
+              <p class="text-sm font-semibold text-on-surface">Barra lateral compacta en escritorio</p>
+              <p class="text-xs text-on-surface-variant">
+                Muestra únicamente los iconos de navegación para ampliar el espacio útil.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              [attr.aria-checked]="layoutUi.sidebarCollapsed()"
+              (click)="layoutUi.toggleSidebar()"
+              class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors cursor-pointer"
+              [class]="
+                layoutUi.sidebarCollapsed()
+                  ? 'border-primary bg-primary justify-end'
+                  : 'border-outline bg-surface-container-highest justify-start'
+              "
+              aria-label="Alternar barra lateral compacta"
+            >
+              <span
+                class="mx-1 inline-block h-5 w-5 rounded-full transition-transform"
+                [class]="layoutUi.sidebarCollapsed() ? 'bg-on-primary' : 'bg-outline'"
+              ></span>
+            </button>
+          </section>
+        </div>
+      } @else {
+        <div class="space-y-6 m3-panel-enter">
+          <section>
+            <h3 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+              Adaptación cromática / Daltonismo
+            </h3>
+            <div class="grid gap-2.5 sm:grid-cols-2">
+              @for (cv of colorVisionOptions; track cv.id) {
+                <button
+                  type="button"
+                  (click)="theme.setColorVision(cv.id)"
+                  class="rounded-2xl border p-3.5 text-left transition-colors cursor-pointer"
+                  [class]="
+                    theme.colorVision() === cv.id
+                      ? 'border-primary bg-primary-container/60 text-on-surface'
+                      : 'border-outline-variant bg-surface-container text-on-surface hover:bg-surface-container-high'
+                  "
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-bold">{{ cv.label }}</span>
+                    @if (theme.colorVision() === cv.id) {
+                      <span class="material-icons-outlined text-base text-primary" aria-hidden="true">
+                        check_circle
+                      </span>
+                    }
+                  </div>
+                  <p class="mt-1 text-xs text-on-surface-variant">{{ cv.description }}</p>
+                </button>
+              }
+            </div>
+          </section>
+
+          <section class="flex items-center justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container p-4">
+            <div>
+              <p class="text-sm font-semibold text-on-surface">Reducir animaciones</p>
+              <p class="text-xs text-on-surface-variant">
+                Desactiva transiciones de modales, campana y píldoras de navegación.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              [attr.aria-checked]="theme.reducedMotion()"
+              (click)="theme.setReducedMotion(!theme.reducedMotion())"
+              class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors cursor-pointer"
+              [class]="
+                theme.reducedMotion()
+                  ? 'border-primary bg-primary justify-end'
+                  : 'border-outline bg-surface-container-highest justify-start'
+              "
+              aria-label="Reducir animaciones de interfaz"
+            >
+              <span
+                class="mx-1 inline-block h-5 w-5 rounded-full transition-transform"
+                [class]="theme.reducedMotion() ? 'bg-on-primary' : 'bg-outline'"
+              ></span>
+            </button>
+          </section>
+        </div>
+      }
+    </div>
+
+    <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant bg-surface-container px-4 pt-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
+      <button
+        type="button"
+        (click)="resetChanges()"
+        class="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-outline-variant px-4 text-xs font-semibold text-on-surface hover:bg-surface-container-high cursor-pointer"
+      >
+        <span class="material-icons-outlined text-base" aria-hidden="true">restart_alt</span>
+        <span>Restablecer</span>
+      </button>
+
+      <div class="flex items-center gap-2.5">
+        @if (theme.savedFeedback()) {
+          <span class="text-xs font-semibold text-success">Guardado</span>
+        }
+        <button
+          type="button"
+          (click)="saveChanges()"
+          class="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-xs font-semibold text-on-primary hover:opacity-95 cursor-pointer"
+        >
+          <span class="material-icons-outlined text-base" aria-hidden="true">save</span>
+          <span>Guardar cambios</span>
+        </button>
+      </div>
+    </footer>
+  </section>
+</div>

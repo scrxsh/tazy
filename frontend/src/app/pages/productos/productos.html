@@ -1,1 +1,550 @@
-<p>productos works!</p>
+<section class="space-y-6 m3-panel-enter">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h1 class="text-xl font-bold tracking-tight text-on-surface sm:text-2xl">Inventario de Productos</h1>
+      <p class="mt-0.5 text-sm text-on-surface-variant">
+        Catálogo textil, control de existencias e imágenes almacenadas en el servidor.
+      </p>
+    </div>
+
+    @if (canEditCatalog()) {
+      <button
+        type="button"
+        (click)="abrirCrear()"
+        class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary hover:opacity-95 sm:w-auto"
+      >
+        <span class="material-icons-outlined text-lg" aria-hidden="true">add</span>
+        <span>Nuevo producto</span>
+      </button>
+    }
+  </header>
+
+  <div class="flex flex-col gap-3 rounded-2xl bg-surface-container-low p-4 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between">
+    <div class="grid grid-cols-1 gap-3 sm:flex sm:flex-1 sm:flex-wrap sm:items-end">
+      <div class="w-full min-w-0 sm:min-w-[200px] sm:flex-1">
+        <label for="prod-search" class="mb-1 block text-xs font-semibold text-on-surface-variant">
+          Buscar por nombre, SKU o color
+        </label>
+        <input
+          id="prod-search"
+          type="search"
+          [ngModel]="filtroTexto()"
+          (ngModelChange)="setFiltroTexto($event)"
+          (keyup.enter)="cargarDatos()"
+          placeholder="Ej. Camiseta, TAZ-001, Negro"
+          class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3.5 text-sm text-on-surface"
+        />
+      </div>
+
+      <div class="w-full sm:w-44">
+        <label for="prod-tipo" class="mb-1 block text-xs font-semibold text-on-surface-variant">Tipo</label>
+        <select
+          id="prod-tipo"
+          [ngModel]="filtroTipo()"
+          (ngModelChange)="setFiltroTipo($event)"
+          class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm text-on-surface"
+        >
+          <option value="">Todos los tipos</option>
+          @for (tipo of tiposDisponibles(); track tipo) {
+            <option [value]="tipo">{{ tipo }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        (click)="toggleStockBajo()"
+        [attr.aria-pressed]="soloStockBajo()"
+        class="inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors cursor-pointer"
+        [class]="
+          soloStockBajo()
+            ? 'bg-warning-container text-on-warning-container'
+            : 'border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-high'
+        "
+      >
+        <span class="material-icons-outlined text-base" aria-hidden="true">warning_amber</span>
+        <span>Stock bajo</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="cargarDatos()"
+        class="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-surface-container-highest px-4 text-xs font-semibold text-on-surface hover:opacity-90 cursor-pointer"
+      >
+        <span class="material-icons-outlined text-base" aria-hidden="true">refresh</span>
+        <span>Actualizar</span>
+      </button>
+
+      <div
+        role="group"
+        aria-label="Modo de vista de productos"
+        class="inline-flex rounded-full border border-outline-variant bg-surface-container p-1"
+      >
+        <button
+          type="button"
+          (click)="viewMode.set('cards')"
+          [attr.aria-pressed]="viewMode() === 'cards'"
+          class="inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
+          [class]="
+            viewMode() === 'cards'
+              ? 'bg-secondary-container text-on-secondary-container'
+              : 'text-on-surface-variant hover:text-on-surface'
+          "
+        >
+          <span class="material-icons-outlined text-base" aria-hidden="true">grid_view</span>
+          <span>Tarjetas</span>
+        </button>
+        <button
+          type="button"
+          (click)="viewMode.set('table')"
+          [attr.aria-pressed]="viewMode() === 'table'"
+          class="inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
+          [class]="
+            viewMode() === 'table'
+              ? 'bg-secondary-container text-on-secondary-container'
+              : 'text-on-surface-variant hover:text-on-surface'
+          "
+        >
+          <span class="material-icons-outlined text-base" aria-hidden="true">table_rows</span>
+          <span>Tabla</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="rounded-2xl bg-surface-container-low p-8 text-center text-sm text-on-surface-variant" aria-busy="true">
+      Cargando catálogo de productos...
+    </div>
+  } @else if (error(); as errMsg) {
+    <div role="alert" class="rounded-2xl bg-error-container p-6 text-on-error-container">
+      <p class="font-semibold">{{ errMsg }}</p>
+      <button
+        type="button"
+        (click)="cargarDatos()"
+        class="mt-3 inline-flex min-h-10 items-center rounded-full bg-error px-4 text-xs font-semibold text-on-error"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    @if (viewMode() === 'cards') {
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        @for (p of productosPaginados(); track p.id) {
+          <article class="min-w-0 flex flex-col justify-between gap-3.5 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5 transition-colors hover:border-primary/40">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex min-w-0 items-center gap-3">
+                @if (p.imagenUrl) {
+                  <img
+                    [src]="p.imagenUrl"
+                    [alt]="p.nombre"
+                    class="h-12 w-12 shrink-0 rounded-2xl border border-outline-variant bg-surface-container object-cover"
+                  />
+                } @else {
+                  <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container">
+                    <span class="material-icons-outlined" aria-hidden="true">checkroom</span>
+                  </div>
+                }
+                <div class="min-w-0">
+                  <h2 class="truncate text-base font-bold text-on-surface">{{ p.nombre }}</h2>
+                  <p class="truncate text-xs text-on-surface-variant">{{ p.sku }} · {{ p.tipo }}</p>
+                </div>
+              </div>
+
+              <span
+                class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums"
+                [class]="
+                  p.stock === 0
+                    ? 'bg-error-container text-on-error-container'
+                    : p.stockBajo
+                      ? 'bg-warning-container text-on-warning-container'
+                      : 'bg-success-container text-on-success-container'
+                "
+              >
+                {{ p.stock === 0 ? 'Agotado' : p.stock + ' uds' }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <span class="rounded-lg bg-surface-container px-2.5 py-1 font-semibold text-on-surface">
+                Talla {{ p.talla }}
+              </span>
+              <span class="rounded-lg bg-surface-container px-2.5 py-1 text-on-surface-variant">
+                {{ p.color }}
+              </span>
+              @if (p.nombreProveedor) {
+                <span class="truncate rounded-lg bg-surface-container px-2.5 py-1 text-on-surface-variant">
+                  {{ p.nombreProveedor }}
+                </span>
+              }
+            </div>
+
+            <div class="flex items-center justify-between gap-2 border-t border-outline-variant pt-3">
+              <div>
+                <p class="text-lg font-bold tabular-nums text-primary">{{ formatCop(p.precioFinal) }}</p>
+                <p class="text-[11px] text-on-surface-variant">
+                  Base {{ formatCop(p.precio) }} · IVA {{ (p.pIva * 100).toFixed(0) }}%
+                </p>
+              </div>
+
+              @if (canEditCatalog()) {
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    (click)="abrirEditar(p)"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-full text-primary hover:bg-primary-container cursor-pointer"
+                    [attr.aria-label]="'Editar ' + p.nombre"
+                  >
+                    <span class="material-icons-outlined text-lg" aria-hidden="true">edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="confirmarEliminar(p)"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-full text-error hover:bg-error-container cursor-pointer"
+                    [attr.aria-label]="'Desactivar ' + p.nombre"
+                  >
+                    <span class="material-icons-outlined text-lg" aria-hidden="true">delete_outline</span>
+                  </button>
+                </div>
+              }
+            </div>
+          </article>
+        } @empty {
+          <div class="sm:col-span-2 xl:col-span-3 rounded-2xl border border-outline-variant bg-surface-container-low p-10 text-center text-sm text-on-surface-variant">
+            No se encontraron productos con los filtros actuales.
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest">
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-left text-sm">
+            <thead class="bg-surface-container-low text-xs uppercase tracking-wider text-on-surface-variant">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Prenda</th>
+                <th class="px-4 py-3 font-semibold">Talla / Color</th>
+                <th class="px-4 py-3 font-semibold">Precio Final</th>
+                <th class="px-4 py-3 font-semibold">Stock</th>
+                <th class="px-4 py-3 font-semibold">Proveedor</th>
+                @if (canEditCatalog()) {
+                  <th class="px-4 py-3 text-right font-semibold">Acciones</th>
+                }
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              @for (p of productosPaginados(); track p.id) {
+                <tr class="hover:bg-surface-container-low/50">
+                  <td class="px-4 py-3">
+                    <div class="flex items-center gap-3">
+                      @if (p.imagenUrl) {
+                        <img
+                          [src]="p.imagenUrl"
+                          [alt]="p.nombre"
+                          class="h-10 w-10 shrink-0 rounded-xl border border-outline-variant bg-surface-container object-cover"
+                        />
+                      } @else {
+                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-container text-on-surface-variant">
+                          <span class="material-icons-outlined text-lg" aria-hidden="true">checkroom</span>
+                        </div>
+                      }
+                      <div class="min-w-0">
+                        <p class="font-semibold text-on-surface">{{ p.nombre }}</p>
+                        <p class="font-mono text-xs text-on-surface-variant">{{ p.sku }} · {{ p.tipo }}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="inline-flex rounded-lg bg-surface-container px-2 py-0.5 text-xs font-semibold">
+                      {{ p.talla }}
+                    </span>
+                    <span class="ml-1.5 text-xs text-on-surface-variant">{{ p.color }}</span>
+                  </td>
+                  <td class="px-4 py-3 font-semibold tabular-nums">
+                    {{ formatCop(p.precioFinal) }}
+                    <span class="block text-[11px] font-normal text-on-surface-variant">
+                      IVA {{ (p.pIva * 100).toFixed(0) }}%
+                    </span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span
+                      class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
+                      [class]="
+                        p.stockBajo
+                          ? 'bg-warning-container text-on-warning-container'
+                          : 'bg-success-container text-on-success-container'
+                      "
+                    >
+                      {{ p.stock }} uds
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-xs text-on-surface-variant">
+                    {{ p.nombreProveedor ?? 'Sin asignar' }}
+                  </td>
+                  @if (canEditCatalog()) {
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        (click)="abrirEditar(p)"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-full text-primary hover:bg-primary-container"
+                        [attr.aria-label]="'Editar ' + p.nombre"
+                      >
+                        <span class="material-icons-outlined text-lg" aria-hidden="true">edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="confirmarEliminar(p)"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-full text-error hover:bg-error-container"
+                        [attr.aria-label]="'Desactivar ' + p.nombre"
+                      >
+                        <span class="material-icons-outlined text-lg" aria-hidden="true">delete_outline</span>
+                      </button>
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="canEditCatalog() ? 6 : 5" class="px-6 py-12 text-center text-on-surface-variant">
+                    No se encontraron productos con los filtros actuales.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <app-m3-paginator
+      [totalItems]="productosFiltrados().length"
+      [page]="page()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[9, 18, 36]"
+      itemLabel="productos"
+      (pageChange)="page.set($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  }
+
+  <dialog
+    #formDialog
+    aria-labelledby="prod-dialog-title"
+    class="m-auto w-[calc(100%-1.5rem)] max-h-[90dvh] overflow-y-auto max-w-2xl rounded-3xl border border-outline-variant bg-surface-container-low p-4 text-on-surface sm:p-6"
+  >
+    <div class="mb-4 flex items-center justify-between gap-3 border-b border-outline-variant pb-3">
+      <h2 id="prod-dialog-title" class="min-w-0 truncate text-lg font-bold">
+        {{ editingProduct() ? 'Editar producto' : 'Registrar nuevo producto' }}
+      </h2>
+      <button
+        type="button"
+        (click)="cerrarFormulario()"
+        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high"
+        aria-label="Cerrar ventana"
+      >
+        <span class="material-icons-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="guardar()" class="space-y-4" novalidate>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="f-nombre" class="mb-1 block text-xs font-semibold">Nombre de la prenda *</label>
+          <input
+            id="f-nombre"
+            type="text"
+            formControlName="nombre"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+          />
+        </div>
+        <div>
+          <label for="f-sku" class="mb-1 block text-xs font-semibold">SKU (opcional, autogenerado)</label>
+          <input
+            id="f-sku"
+            type="text"
+            formControlName="sku"
+            placeholder="Ej. CAM-ALG-01"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+          />
+        </div>
+        <div>
+          <label for="f-tipo" class="mb-1 block text-xs font-semibold">Tipo *</label>
+          <input
+            id="f-tipo"
+            type="text"
+            formControlName="tipo"
+            placeholder="Camiseta, Jean, Chaqueta..."
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+          />
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="f-talla" class="mb-1 block text-xs font-semibold">Talla *</label>
+            <input
+              id="f-talla"
+              type="text"
+              formControlName="talla"
+              class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+            />
+          </div>
+          <div>
+            <label for="f-color" class="mb-1 block text-xs font-semibold">Color *</label>
+            <input
+              id="f-color"
+              type="text"
+              formControlName="color"
+              class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+            />
+          </div>
+        </div>
+        <div>
+          <label for="f-precio" class="mb-1 block text-xs font-semibold">Precio base (sin IVA) *</label>
+          <input
+            id="f-precio"
+            type="number"
+            min="1"
+            step="100"
+            formControlName="precio"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+          />
+        </div>
+        <div>
+          <label for="f-iva" class="mb-1 block text-xs font-semibold">IVA decimal (ej. 0.19) *</label>
+          <input
+            id="f-iva"
+            type="number"
+            min="0"
+            max="1"
+            step="0.01"
+            formControlName="pIva"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+          />
+          <p class="mt-1 text-xs text-primary font-semibold">
+            Precio final estimado: {{ formatCop(precioFinalEstimado()) }}
+          </p>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="f-stock" class="mb-1 block text-xs font-semibold">Stock actual *</label>
+            <input
+              id="f-stock"
+              type="number"
+              min="0"
+              formControlName="stock"
+              class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+            />
+          </div>
+          <div>
+            <label for="f-stock-min" class="mb-1 block text-xs font-semibold">Stock mínimo *</label>
+            <input
+              id="f-stock-min"
+              type="number"
+              min="0"
+              formControlName="stockMinimo"
+              class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+            />
+          </div>
+        </div>
+        <div>
+          <label for="f-proveedor" class="mb-1 block text-xs font-semibold">Proveedor</label>
+          <select
+            id="f-proveedor"
+            formControlName="idProveedor"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+          >
+            <option value="">Sin proveedor asignado</option>
+            @for (prov of proveedores(); track prov.id) {
+              <option [value]="prov.id">{{ prov.nombreEmpresa }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="f-desc" class="mb-1 block text-xs font-semibold">Descripción</label>
+        <textarea
+          id="f-desc"
+          rows="2"
+          formControlName="descripcion"
+          class="w-full rounded-xl border border-outline bg-surface-container-lowest p-3 text-sm"
+        ></textarea>
+      </div>
+
+      <div class="rounded-2xl border border-dashed border-outline bg-surface-container-lowest p-4">
+        <div class="flex flex-wrap items-center gap-4">
+          @if (previewUrl(); as imgSrc) {
+            <img
+              [src]="imgSrc"
+              alt="Vista previa de producto"
+              class="h-20 w-20 rounded-xl border border-outline-variant object-cover"
+            />
+          } @else {
+            <div class="flex h-20 w-20 items-center justify-center rounded-xl bg-surface-container text-on-surface-variant">
+              <span class="material-icons-outlined text-2xl" aria-hidden="true">image</span>
+            </div>
+          }
+          <div class="min-w-0 flex-1 sm:min-w-[200px]">
+            <label for="f-file" class="mb-1 block text-xs font-semibold">
+              Imagen de la prenda (opcional · PNG, JPG o WebP · Máx. 5 MB)
+            </label>
+            <input
+              id="f-file"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              (change)="onFileSelected($event)"
+              class="block w-full text-xs text-on-surface-variant file:mr-3 file:rounded-full file:border-0 file:bg-secondary-container file:px-4 file:py-2 file:text-xs file:font-semibold file:text-on-secondary-container"
+            />
+            @if (fileError()) {
+              <p class="mt-1 text-xs text-error">{{ fileError() }}</p>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-2">
+        <button
+          type="button"
+          (click)="cerrarFormulario()"
+          class="min-h-10 rounded-full px-5 text-sm font-medium text-on-surface-variant hover:bg-surface-container-high"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          [disabled]="saving()"
+          class="min-h-10 rounded-full bg-primary px-6 text-sm font-semibold text-on-primary disabled:opacity-60"
+        >
+          {{ saving() ? 'Guardando...' : 'Guardar producto' }}
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog
+    #deleteDialog
+    aria-labelledby="prod-delete-title"
+    class="m-auto w-[calc(100%-1.5rem)] max-h-[90dvh] overflow-y-auto max-w-md rounded-3xl border border-outline-variant bg-surface-container-low p-4 text-on-surface sm:p-6"
+  >
+    <h2 id="prod-delete-title" class="text-lg font-bold">Desactivar producto</h2>
+    <p class="mt-2 text-sm text-on-surface-variant">
+      ¿Seguro que deseas desactivar <strong>{{ productToDelete()?.nombre }}</strong>? Seguirá disponible en el histórico de facturas.
+    </p>
+    <div class="mt-6 flex justify-end gap-3">
+      <button
+        type="button"
+        (click)="cerrarDelete()"
+        class="min-h-10 rounded-full px-5 text-sm font-medium hover:bg-surface-container-high"
+      >
+        Cancelar
+      </button>
+      <button
+        type="button"
+        [disabled]="saving()"
+        (click)="ejecutarEliminar()"
+        class="min-h-10 rounded-full bg-error px-5 text-sm font-semibold text-on-error disabled:opacity-60"
+      >
+        Desactivar
+      </button>
+    </div>
+  </dialog>
+</section>

@@ -1,73 +1,763 @@
-<section class="p-6 md:p-10 max-w-full mx-auto w-full">
-    <header class="mb-8 flex items-center justify-between">
-        <div>
-            <h1 class="text-4xl font-extrabold text-slate-900 tracking-tight mb-2">Listado de Clientes</h1>
-            <p class="text-gray-700 max-w-xl">Accede y gestiona los perfiles de clientes conectados y el estado de sus compras.</p>
-        </div>
-        <div class="flex gap-3">
-            <button class="px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-surface-dim transition-colors flex items-center gap-2 bg-gray-100 text-gray-700 shadow-md shadow-blue-900/10">
-                <i class="material-icons-outlined text-gray-700 text-[18px]">filter_list</i> 
-                Filtrar
+<section class="space-y-6 m3-panel-enter">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h1 class="text-xl font-bold tracking-tight text-on-surface sm:text-2xl">Personas y Cuentas</h1>
+      <p class="mt-0.5 text-sm text-on-surface-variant">
+        Administración de clientes, empleados y accesos con roles del sistema.
+      </p>
+    </div>
+
+    <div class="flex w-full flex-wrap gap-2 sm:w-auto">
+      @if (activeTab() === 'clientes' && canManageClientes()) {
+        <button
+          type="button"
+          (click)="abrirCrearPersona('cliente')"
+          class="inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary"
+        >
+          <span class="material-icons-outlined text-lg" aria-hidden="true">person_add</span>
+          <span>Nuevo cliente</span>
+        </button>
+      }
+      @if (activeTab() === 'empleados' && isAdmin()) {
+        <button
+          type="button"
+          (click)="abrirCrearPersona('empleado')"
+          class="inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary"
+        >
+          <span class="material-icons-outlined text-lg" aria-hidden="true">badge</span>
+          <span>Nuevo empleado</span>
+        </button>
+      }
+      @if (activeTab() === 'cuentas' && isAdmin()) {
+        <button
+          type="button"
+          (click)="abrirCrearUsuario()"
+          class="inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary"
+        >
+          <span class="material-icons-outlined text-lg" aria-hidden="true">admin_panel_settings</span>
+          <span>Nueva cuenta</span>
+        </button>
+      }
+    </div>
+  </header>
+
+  <div
+    role="tablist"
+    aria-label="Secciones de personas"
+    class="flex flex-nowrap gap-2 overflow-x-auto border-b border-outline-variant pb-3 sm:flex-wrap no-scrollbar"
+  >
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'clientes'"
+      (click)="setTab('clientes')"
+      class="shrink-0 min-h-9 rounded-full px-3.5 text-xs font-semibold transition-colors sm:min-h-10 sm:px-5 sm:text-sm"
+      [class]="
+        activeTab() === 'clientes'
+          ? 'bg-secondary-container text-on-secondary-container'
+          : 'text-on-surface-variant hover:bg-surface-container-high'
+      "
+    >
+      Clientes ({{ clientes().length }})
+    </button>
+
+    @if (canViewEmpleados()) {
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'empleados'"
+        (click)="setTab('empleados')"
+        class="shrink-0 min-h-9 rounded-full px-3.5 text-xs font-semibold transition-colors sm:min-h-10 sm:px-5 sm:text-sm"
+        [class]="
+          activeTab() === 'empleados'
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'text-on-surface-variant hover:bg-surface-container-high'
+        "
+      >
+        Empleados ({{ empleados().length }})
+      </button>
+    }
+
+    @if (isAdmin()) {
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'cuentas'"
+        (click)="setTab('cuentas')"
+        class="shrink-0 min-h-9 rounded-full px-3.5 text-xs font-semibold transition-colors sm:min-h-10 sm:px-5 sm:text-sm"
+        [class]="
+          activeTab() === 'cuentas'
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'text-on-surface-variant hover:bg-surface-container-high'
+        "
+      >
+        Cuentas y Roles ({{ cuentas().length }})
+      </button>
+    }
+  </div>
+
+  @if (activeTab() !== 'cuentas') {
+    <div class="grid grid-cols-1 gap-3 rounded-2xl bg-surface-container-low p-4 sm:flex sm:flex-wrap sm:items-end sm:justify-between">
+      <div class="w-full min-w-0 sm:min-w-[220px] sm:flex-1">
+        <label for="pers-search" class="mb-1 block text-xs font-semibold text-on-surface-variant">
+          Buscar por nombre, correo o documento
+        </label>
+        <input
+          id="pers-search"
+          type="search"
+          [ngModel]="filtro()"
+          (ngModelChange)="setFiltro($event)"
+          (keyup.enter)="cargarTodo()"
+          placeholder="Ej. María o 1053..."
+          class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3.5 text-sm"
+        />
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          (click)="cargarTodo()"
+          class="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-surface-container-highest px-4 text-xs font-semibold hover:bg-surface-container-high cursor-pointer"
+        >
+          <span class="material-icons-outlined text-base" aria-hidden="true">refresh</span>
+          <span>Actualizar</span>
+        </button>
+
+        @if (activeTab() === 'clientes') {
+          <div
+            role="group"
+            aria-label="Modo de vista de clientes"
+            class="inline-flex rounded-full border border-outline-variant bg-surface-container p-1"
+          >
+            <button
+              type="button"
+              (click)="setClientesViewMode('cards')"
+              [attr.aria-pressed]="clientesViewMode() === 'cards'"
+              class="inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
+              [class]="
+                clientesViewMode() === 'cards'
+                  ? 'bg-secondary-container text-on-secondary-container'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              "
+            >
+              <span class="material-icons-outlined text-base" aria-hidden="true">grid_view</span>
+              <span>Tarjetas</span>
             </button>
-            <button class="bg-blue-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:opacity-90 transition-all shadow-md shadow-blue-900/10 flex items-center gap-2">
-                <i class="material-icons-outlined text-[18px]">download</i>
-                Exportar datos
+            <button
+              type="button"
+              (click)="setClientesViewMode('table')"
+              [attr.aria-pressed]="clientesViewMode() === 'table'"
+              class="inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
+              [class]="
+                clientesViewMode() === 'table'
+                  ? 'bg-secondary-container text-on-secondary-container'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              "
+            >
+              <span class="material-icons-outlined text-base" aria-hidden="true">table_rows</span>
+              <span>Tabla</span>
             </button>
+          </div>
+        } @else if (activeTab() === 'empleados') {
+          <div
+            role="group"
+            aria-label="Modo de vista de empleados"
+            class="inline-flex rounded-full border border-outline-variant bg-surface-container p-1"
+          >
+            <button
+              type="button"
+              (click)="setEmpleadosViewMode('cards')"
+              [attr.aria-pressed]="empleadosViewMode() === 'cards'"
+              class="inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
+              [class]="
+                empleadosViewMode() === 'cards'
+                  ? 'bg-secondary-container text-on-secondary-container'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              "
+            >
+              <span class="material-icons-outlined text-base" aria-hidden="true">grid_view</span>
+              <span>Tarjetas</span>
+            </button>
+            <button
+              type="button"
+              (click)="setEmpleadosViewMode('table')"
+              [attr.aria-pressed]="empleadosViewMode() === 'table'"
+              class="inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
+              [class]="
+                empleadosViewMode() === 'table'
+                  ? 'bg-secondary-container text-on-secondary-container'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              "
+            >
+              <span class="material-icons-outlined text-base" aria-hidden="true">table_rows</span>
+              <span>Tabla</span>
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="rounded-2xl bg-surface-container-low p-8 text-center text-sm text-on-surface-variant" aria-busy="true">
+      Cargando información...
+    </div>
+  } @else if (error(); as errMsg) {
+    <div role="alert" class="rounded-2xl bg-error-container p-6 text-on-error-container">
+      <p class="font-semibold">{{ errMsg }}</p>
+      <button type="button" (click)="cargarTodo()" class="mt-3 rounded-full bg-error px-4 py-2 text-xs font-semibold text-on-error">
+        Reintentar
+      </button>
+    </div>
+  } @else if (activeTab() === 'clientes') {
+    <div class="space-y-4">
+      @if (clientesViewMode() === 'cards') {
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          @for (cliente of clientesPaginacion(); track cliente.id) {
+            <article class="min-w-0 flex flex-col justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5 transition-colors hover:border-primary/40">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                  <span
+                    class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-container text-sm font-bold text-on-primary-container"
+                    aria-hidden="true"
+                  >
+                    {{ getInitials(cliente.nombre) }}
+                  </span>
+                  <div class="min-w-0">
+                    <h2 class="truncate text-base font-bold text-on-surface">{{ cliente.nombre }}</h2>
+                    <span class="mt-0.5 inline-flex rounded-full bg-secondary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container tabular-nums">
+                      CC {{ cliente.n_documento }}
+                    </span>
+                  </div>
+                </div>
+                <span class="shrink-0 rounded-full bg-success-container px-2.5 py-0.5 text-[11px] font-semibold text-on-success-container">
+                  Activo
+                </span>
+              </div>
+
+              <dl class="space-y-2 text-xs text-on-surface-variant">
+                <div class="flex items-center justify-between gap-2 rounded-xl bg-surface-container-low px-3 py-2">
+                  <dt class="sr-only">Correo electrónico</dt>
+                  <dd class="flex min-w-0 items-center gap-2 text-on-surface">
+                    <span class="material-icons-outlined text-base text-primary shrink-0" aria-hidden="true">mail_outline</span>
+                    <span class="truncate">{{ cliente.email }}</span>
+                  </dd>
+                  <button
+                    type="button"
+                    (click)="copiarCorreo(cliente.email)"
+                    class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer"
+                    [attr.aria-label]="'Copiar correo de ' + cliente.nombre"
+                    title="Copiar correo"
+                  >
+                    <span class="material-icons-outlined text-sm" aria-hidden="true">content_copy</span>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-2 px-1">
+                  <dt class="sr-only">Teléfono</dt>
+                  <span class="material-icons-outlined text-base text-secondary shrink-0" aria-hidden="true">call</span>
+                  <dd class="tabular-nums font-medium text-on-surface">{{ cliente.telefono }}</dd>
+                </div>
+
+                <div class="flex items-start gap-2 px-1">
+                  <dt class="sr-only">Dirección</dt>
+                  <span class="material-icons-outlined text-base text-secondary shrink-0" aria-hidden="true">location_on</span>
+                  <dd class="line-clamp-1">{{ cliente.direccion }}</dd>
+                </div>
+              </dl>
+
+              @if (canManageClientes()) {
+                <div class="flex items-center justify-end gap-2 border-t border-outline-variant pt-3">
+                  <button
+                    type="button"
+                    (click)="abrirEditarCliente(cliente)"
+                    class="inline-flex min-h-9 items-center gap-1 rounded-full border border-outline-variant px-3 text-xs font-semibold text-primary hover:bg-primary-container cursor-pointer"
+                    [attr.aria-label]="'Editar cliente ' + cliente.nombre"
+                  >
+                    <span class="material-icons-outlined text-base" aria-hidden="true">edit</span>
+                    <span>Editar</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="confirmarEliminarPersona('cliente', cliente.id, cliente.nombre)"
+                    class="inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold text-error hover:bg-error-container cursor-pointer"
+                    [attr.aria-label]="'Desactivar cliente ' + cliente.nombre"
+                  >
+                    <span class="material-icons-outlined text-base" aria-hidden="true">delete_outline</span>
+                    <span>Desactivar</span>
+                  </button>
+                </div>
+              }
+            </article>
+          } @empty {
+            <div class="sm:col-span-2 xl:col-span-3 rounded-2xl border border-outline-variant bg-surface-container-low p-10 text-center">
+              <span class="material-icons-outlined text-3xl text-on-surface-variant" aria-hidden="true">group_off</span>
+              <p class="mt-2 text-sm font-semibold text-on-surface">No se encontraron clientes registrados.</p>
             </div>
-    </header>
-    <div class="overflow-hidden rounded-xl shadow-[0_20px_50px_rgba(0,83,219,0.02)] w-full bg-gray-50">
-        <div class="overflow-x-auto">
-            <table class="min-w-full border-separate border-spacing-0">
-                <thead>
-                    <tr class="bg-gray-300 h-8">
-                        <th class="px-6 text-left text-[11px] font-bold uppercase tracking-widest font-label first:rounded-tl-2xl">ID</th>
-                        <th class="px-6 text-left text-[11px] font-bold uppercase tracking-widest font-label">Nombre</th>
-                        <th class="px-6 text-left text-[11px] font-bold uppercase tracking-widest font-label">Email</th>
-                        <th class="px-6 text-left text-[11px] font-bold uppercase tracking-widest font-label">Teléfono</th>
-                        <th class="px-6 text-left text-[11px] font-bold uppercase tracking-widest font-label">Dirección</th>
-                        <th class="px-6 text-left text-[11px] font-bold uppercase tracking-widest font-label last:rounded-tr-2xl">Documento</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @for(cliente of clientesPaginacion(); track cliente.id){
-                        <tr class="group border-b border-gray-200 odd:bg-white even:bg-gray-100 hover:bg-blue-100 hover:ring-1 hover:ring-blue-200 transition-colors duration-200">
-                            <td class="px-4 py-3 whitespace-nowrap text-sm font-extrabold tabular-nums text-blue-700">{{cliente.id}}</td>
-                            <td class="px-4 py-3 whitespace-nowrap text-sm font-semibold text-slate-900">{{cliente.nombre}}</td>
-                            <td class="px-4 py-3 whitespace-nowrap text-sm font-medium">{{cliente.email}}</td>
-                            <td class="px-4 py-3 whitespace-nowrap text-sm tabular-nums">{{cliente.telefono}}</td>
-                            <td class="px-4 py-3 whitespace-nowrap text-sm">{{cliente.direccion}}</td>
-                            <td class="px-4 py-3 whitespace-nowrap">
-                                <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tabular-nums bg-gray-200">{{cliente.n_documento}}</span>
-                            </td>
-                        </tr>
-                    } @empty {
-                        <tr>
-                            <td class="px-6 py-20 text-center" colspan="6">
-                                <div class="flex flex-col items-center justify-center space-y-4">
-                                    <div class="w-16 h-16 rounded-full bg-surface-container-high flex items-center justify-center text-primary/30">
-                                        <span class="material-icons-outlined">cloud_off</span>
-                                    </div>
-                                    <div>
-                                        <p class="font-headline text-lg font-bold text-on-surface">Cargando clientes o lista vacía...</p>
-                                        <p class="text-sm text-slate-800 mt-1">Comprueba tu conexión a la API o prueba a actualizar la página.</p>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
+          }
+        </div>
+      } @else {
+        <div class="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest">
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-left text-sm">
+              <thead class="bg-surface-container-low text-xs uppercase tracking-wider text-on-surface-variant">
+                <tr>
+                  <th class="px-4 py-3 font-semibold">Nombre</th>
+                  <th class="px-4 py-3 font-semibold">Documento</th>
+                  <th class="px-4 py-3 font-semibold">Correo</th>
+                  <th class="px-4 py-3 font-semibold">Teléfono</th>
+                  <th class="px-4 py-3 font-semibold">Dirección</th>
+                  @if (canManageClientes()) {
+                    <th class="px-4 py-3 text-right font-semibold">Acciones</th>
+                  }
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant">
+                @for (cliente of clientesPaginacion(); track cliente.id) {
+                  <tr class="hover:bg-surface-container-low/50">
+                    <td class="px-4 py-3 font-semibold">{{ cliente.nombre }}</td>
+                    <td class="px-4 py-3 tabular-nums">{{ cliente.n_documento }}</td>
+                    <td class="px-4 py-3">{{ cliente.email }}</td>
+                    <td class="px-4 py-3 tabular-nums">{{ cliente.telefono }}</td>
+                    <td class="px-4 py-3 text-on-surface-variant">{{ cliente.direccion }}</td>
+                    @if (canManageClientes()) {
+                      <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          (click)="abrirEditarCliente(cliente)"
+                          class="inline-flex h-9 w-9 items-center justify-center rounded-full text-primary hover:bg-primary-container"
+                          [attr.aria-label]="'Editar cliente ' + cliente.nombre"
+                        >
+                          <span class="material-icons-outlined text-lg" aria-hidden="true">edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          (click)="confirmarEliminarPersona('cliente', cliente.id, cliente.nombre)"
+                          class="inline-flex h-9 w-9 items-center justify-center rounded-full text-error hover:bg-error-container"
+                          [attr.aria-label]="'Desactivar cliente ' + cliente.nombre"
+                        >
+                          <span class="material-icons-outlined text-lg" aria-hidden="true">delete_outline</span>
+                        </button>
+                      </td>
                     }
-                </tbody>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td [attr.colspan]="canManageClientes() ? 6 : 5" class="px-6 py-12 text-center text-on-surface-variant">
+                      No se encontraron clientes registrados.
+                    </td>
+                  </tr>
+                }
+              </tbody>
             </table>
+          </div>
         </div>
-    <div class="bg-gray-100 px-3 py-2 flex items-center justify-between border-t border-outline-variant/10">
-        <p class="text-xs font-semibold text-slate-800 tracking-wide">MOSTRANDO {{ rango().inicio }} - {{ rango().fin }} DE {{ clienteService.clientes().length }} CLIENTES</p>
-        <div class="flex gap-2">
-            <button (click)="anterior()" class="p-2 rounded-lg bg-surface-container-lowest text-on-surface shadow-sm hover:bg-primary hover:text-on-primary transition-all cursor-pointer">
-                <span class="material-icons-outlined text-[20px]">chevron_left</span>
-            </button>
-            <button (click)="siguiente()" class="p-2 rounded-lg bg-surface-container-lowest text-on-surface shadow-sm hover:bg-primary hover:text-on-primary transition-all cursor-pointer">
-                <span class="material-icons-outlined text-[20px]">chevron_right</span>
-            </button>
+      }
+
+      <app-m3-paginator
+        [totalItems]="clientesFiltrados().length"
+        [page]="page()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[9, 18, 36]"
+        itemLabel="clientes"
+        (pageChange)="page.set($event)"
+        (pageSizeChange)="onClientesPageSizeChange($event)"
+      />
+    </div>
+  } @else if (activeTab() === 'empleados') {
+    <div class="space-y-4">
+      @if (empleadosViewMode() === 'cards') {
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          @for (emp of empleadosPaginacion(); track emp.id) {
+            <article class="min-w-0 flex flex-col justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5 transition-colors hover:border-primary/40">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                  <span
+                    class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary-container text-sm font-bold text-on-secondary-container"
+                    aria-hidden="true"
+                  >
+                    {{ getInitials(emp.nombre) }}
+                  </span>
+                  <div class="min-w-0">
+                    <h2 class="truncate text-base font-bold text-on-surface">{{ emp.nombre }}</h2>
+                    <span class="mt-0.5 inline-flex rounded-full bg-primary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-primary-container">
+                      {{ emp.cargo }}
+                    </span>
+                  </div>
+                </div>
+                <span class="shrink-0 text-[11px] font-semibold text-on-surface-variant tabular-nums">
+                  CC {{ emp.n_documento }}
+                </span>
+              </div>
+
+              <dl class="space-y-2 text-xs text-on-surface-variant">
+                <div class="flex items-center justify-between gap-2 rounded-xl bg-surface-container-low px-3 py-2">
+                  <dt class="sr-only">Correo electrónico</dt>
+                  <dd class="flex min-w-0 items-center gap-2 text-on-surface">
+                    <span class="material-icons-outlined text-base text-primary shrink-0" aria-hidden="true">mail_outline</span>
+                    <span class="truncate">{{ emp.email }}</span>
+                  </dd>
+                  <button
+                    type="button"
+                    (click)="copiarCorreo(emp.email)"
+                    class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer"
+                    [attr.aria-label]="'Copiar correo de ' + emp.nombre"
+                    title="Copiar correo"
+                  >
+                    <span class="material-icons-outlined text-sm" aria-hidden="true">content_copy</span>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-2 px-1">
+                  <dt class="sr-only">Teléfono</dt>
+                  <span class="material-icons-outlined text-base text-secondary shrink-0" aria-hidden="true">call</span>
+                  <dd class="tabular-nums font-medium text-on-surface">{{ emp.telefono }}</dd>
+                </div>
+              </dl>
+
+              @if (isAdmin()) {
+                <div class="flex items-center justify-end gap-2 border-t border-outline-variant pt-3">
+                  <button
+                    type="button"
+                    (click)="abrirEditarEmpleado(emp)"
+                    class="inline-flex min-h-9 items-center gap-1 rounded-full border border-outline-variant px-3 text-xs font-semibold text-primary hover:bg-primary-container cursor-pointer"
+                    [attr.aria-label]="'Editar empleado ' + emp.nombre"
+                  >
+                    <span class="material-icons-outlined text-base" aria-hidden="true">edit</span>
+                    <span>Editar</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="confirmarEliminarPersona('empleado', emp.id, emp.nombre)"
+                    class="inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold text-error hover:bg-error-container cursor-pointer"
+                    [attr.aria-label]="'Desactivar empleado ' + emp.nombre"
+                  >
+                    <span class="material-icons-outlined text-base" aria-hidden="true">delete_outline</span>
+                    <span>Desactivar</span>
+                  </button>
+                </div>
+              }
+            </article>
+          } @empty {
+            <div class="sm:col-span-2 xl:col-span-3 rounded-2xl border border-outline-variant bg-surface-container-low p-10 text-center text-sm text-on-surface-variant">
+              No hay empleados registrados.
+            </div>
+          }
         </div>
+      } @else {
+        <div class="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest">
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-left text-sm">
+              <thead class="bg-surface-container-low text-xs uppercase tracking-wider text-on-surface-variant">
+                <tr>
+                  <th class="px-4 py-3 font-semibold">Nombre</th>
+                  <th class="px-4 py-3 font-semibold">Cargo</th>
+                  <th class="px-4 py-3 font-semibold">Documento</th>
+                  <th class="px-4 py-3 font-semibold">Correo</th>
+                  <th class="px-4 py-3 font-semibold">Teléfono</th>
+                  @if (isAdmin()) {
+                    <th class="px-4 py-3 text-right font-semibold">Acciones</th>
+                  }
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant">
+                @for (emp of empleadosPaginacion(); track emp.id) {
+                  <tr class="hover:bg-surface-container-low/50">
+                    <td class="px-4 py-3 font-semibold">{{ emp.nombre }}</td>
+                    <td class="px-4 py-3">
+                      <span class="rounded-full bg-secondary-container px-2.5 py-0.5 text-xs font-semibold text-on-secondary-container">
+                        {{ emp.cargo }}
+                      </span>
+                    </td>
+                    <td class="px-4 py-3 tabular-nums">{{ emp.n_documento }}</td>
+                    <td class="px-4 py-3">{{ emp.email }}</td>
+                    <td class="px-4 py-3 tabular-nums">{{ emp.telefono }}</td>
+                    @if (isAdmin()) {
+                      <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          (click)="abrirEditarEmpleado(emp)"
+                          class="inline-flex h-9 w-9 items-center justify-center rounded-full text-primary hover:bg-primary-container"
+                          [attr.aria-label]="'Editar empleado ' + emp.nombre"
+                        >
+                          <span class="material-icons-outlined text-lg" aria-hidden="true">edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          (click)="confirmarEliminarPersona('empleado', emp.id, emp.nombre)"
+                          class="inline-flex h-9 w-9 items-center justify-center rounded-full text-error hover:bg-error-container"
+                          [attr.aria-label]="'Desactivar empleado ' + emp.nombre"
+                        >
+                          <span class="material-icons-outlined text-lg" aria-hidden="true">delete_outline</span>
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td [attr.colspan]="isAdmin() ? 6 : 5" class="px-6 py-12 text-center text-on-surface-variant">
+                      No hay empleados registrados.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+
+      <app-m3-paginator
+        [totalItems]="empleadosFiltrados().length"
+        [page]="empPage()"
+        [pageSize]="empPageSize()"
+        [pageSizeOptions]="[9, 18, 36]"
+        itemLabel="empleados"
+        (pageChange)="empPage.set($event)"
+        (pageSizeChange)="onEmpleadosPageSizeChange($event)"
+      />
     </div>
+  } @else if (activeTab() === 'cuentas' && isAdmin()) {
+    <div class="space-y-4">
+      <div class="space-y-3 sm:hidden">
+        @for (cta of cuentasPaginacion(); track cta.id) {
+          <article class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-bold text-on-surface">{{ cta.username }}</p>
+                <p class="truncate text-xs text-on-surface-variant">{{ cta.email }}</p>
+              </div>
+              <span
+                class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                [class]="cta.activo ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'"
+              >
+                {{ cta.activo ? 'Activo' : 'Inactivo' }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap gap-1">
+              @for (rol of cta.roles; track rol) {
+                <span class="rounded-full bg-primary-container px-2.5 py-0.5 text-xs font-semibold text-on-primary-container">
+                  {{ rol }}
+                </span>
+              }
+            </div>
+
+            <div class="flex items-center justify-between gap-2 border-t border-outline-variant pt-2.5 text-xs">
+              <span class="truncate text-on-surface-variant">{{ cta.empleadoNombre ?? 'Sin vincular' }}</span>
+              <button
+                type="button"
+                (click)="alternarEstadoCuenta(cta)"
+                class="shrink-0 rounded-full border border-outline-variant px-3 py-1 text-xs font-semibold hover:bg-surface-container-high cursor-pointer"
+              >
+                {{ cta.activo ? 'Desactivar' : 'Activar' }}
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+
+      <div class="hidden sm:block overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest">
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-left text-sm">
+            <thead class="bg-surface-container-low text-xs uppercase tracking-wider text-on-surface-variant">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Usuario</th>
+                <th class="px-4 py-3 font-semibold">Correo</th>
+                <th class="px-4 py-3 font-semibold">Empleado asociado</th>
+                <th class="px-4 py-3 font-semibold">Roles</th>
+                <th class="px-4 py-3 font-semibold">Estado</th>
+                <th class="px-4 py-3 text-right font-semibold">Acceso</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              @for (cta of cuentasPaginacion(); track cta.id) {
+                <tr class="hover:bg-surface-container-low/50">
+                  <td class="px-4 py-3 font-semibold">{{ cta.username }}</td>
+                  <td class="px-4 py-3">{{ cta.email }}</td>
+                  <td class="px-4 py-3 text-on-surface-variant">{{ cta.empleadoNombre ?? 'Sin vincular' }}</td>
+                  <td class="px-4 py-3">
+                    <div class="flex flex-wrap gap-1">
+                      @for (rol of cta.roles; track rol) {
+                        <span class="rounded-full bg-primary-container px-2.5 py-0.5 text-xs font-semibold text-on-primary-container">
+                          {{ rol }}
+                        </span>
+                      }
+                    </div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span
+                      class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      [class]="cta.activo ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'"
+                    >
+                      {{ cta.activo ? 'Activo' : 'Inactivo' }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      (click)="alternarEstadoCuenta(cta)"
+                      class="rounded-full border border-outline-variant px-3 py-1 text-xs font-semibold hover:bg-surface-container-high"
+                    >
+                      {{ cta.activo ? 'Desactivar' : 'Activar' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <app-m3-paginator
+        [totalItems]="cuentas().length"
+        [page]="cuentasPage()"
+        [pageSize]="cuentasPageSize()"
+        [pageSizeOptions]="[10, 20, 50]"
+        itemLabel="cuentas"
+        (pageChange)="cuentasPage.set($event)"
+        (pageSizeChange)="onCuentasPageSizeChange($event)"
+      />
     </div>
+  }
+
+  <dialog
+    #personaDialog
+    aria-labelledby="pers-dialog-title"
+    class="m-auto w-[calc(100%-1.5rem)] max-h-[90dvh] overflow-y-auto max-w-lg rounded-3xl border border-outline-variant bg-surface-container-low p-4 text-on-surface sm:p-6"
+  >
+    <div class="mb-4 flex items-center justify-between gap-3 border-b border-outline-variant pb-3">
+      <h2 id="pers-dialog-title" class="min-w-0 truncate text-lg font-bold">
+        {{ editingPersonaId() ? 'Editar' : 'Registrar' }} {{ modalMode() === 'cliente' ? 'cliente' : 'empleado' }}
+      </h2>
+      <button type="button" (click)="cerrarPersonaModal()" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-container-high" aria-label="Cerrar">
+        <span class="material-icons-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+
+    <form [formGroup]="personaForm" (ngSubmit)="guardarPersona()" class="space-y-3" novalidate>
+      <div>
+        <label for="p-nombre" class="mb-1 block text-xs font-semibold">Nombre completo *</label>
+        <input id="p-nombre" type="text" formControlName="nombre" class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm" />
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label for="p-doc" class="mb-1 block text-xs font-semibold">N. Documento *</label>
+          <input id="p-doc" type="number" formControlName="n_documento" class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm" />
+        </div>
+        <div>
+          <label for="p-tel" class="mb-1 block text-xs font-semibold">Teléfono *</label>
+          <input id="p-tel" type="text" formControlName="telefono" class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm" />
+        </div>
+      </div>
+      <div>
+        <label for="p-email" class="mb-1 block text-xs font-semibold">Correo electrónico *</label>
+        <input id="p-email" type="email" formControlName="email" class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm" />
+      </div>
+      <div>
+        <label for="p-dir" class="mb-1 block text-xs font-semibold">Dirección *</label>
+        <input id="p-dir" type="text" formControlName="direccion" class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm" />
+      </div>
+      @if (modalMode() === 'empleado') {
+        <div>
+          <label for="p-cargo" class="mb-1 block text-xs font-semibold">Cargo</label>
+          <input id="p-cargo" type="text" formControlName="cargo" class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm" />
+        </div>
+      }
+      <div class="flex justify-end gap-3 pt-3">
+        <button type="button" (click)="cerrarPersonaModal()" class="min-h-10 rounded-full px-5 text-sm font-medium hover:bg-surface-container-high">
+          Cancelar
+        </button>
+        <button type="submit" [disabled]="saving()" class="min-h-10 rounded-full bg-primary px-6 text-sm font-semibold text-on-primary disabled:opacity-60">
+          {{ saving() ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog
+    #usuarioDialog
+    aria-labelledby="usr-dialog-title"
+    class="m-auto w-[calc(100%-1.5rem)] max-h-[90dvh] overflow-y-auto max-w-lg rounded-3xl border border-outline-variant bg-surface-container-low p-4 text-on-surface sm:p-6"
+  >
+    <div class="mb-4 flex items-center justify-between gap-3 border-b border-outline-variant pb-3">
+      <h2 id="usr-dialog-title" class="min-w-0 truncate text-lg font-bold">Nueva cuenta del sistema</h2>
+      <button type="button" (click)="cerrarUsuarioModal()" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-container-high" aria-label="Cerrar">
+        <span class="material-icons-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+
+    <form [formGroup]="usuarioForm" (ngSubmit)="guardarUsuario()" class="space-y-3" novalidate>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label for="u-user" class="mb-1 block text-xs font-semibold">Username *</label>
+          <input id="u-user" type="text" formControlName="username" class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm" />
+        </div>
+        <div>
+          <label for="u-email" class="mb-1 block text-xs font-semibold">Correo *</label>
+          <input id="u-email" type="email" formControlName="email" class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm" />
+        </div>
+      </div>
+      <div>
+        <label for="u-pass" class="mb-1 block text-xs font-semibold">Contraseña inicial (mín. 8 caracteres) *</label>
+        <input id="u-pass" type="password" formControlName="password" class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm" />
+      </div>
+      <div>
+        <label for="u-emp" class="mb-1 block text-xs font-semibold">Vincular empleado (opcional)</label>
+        <select id="u-emp" formControlName="empleadoId" class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm">
+          <option value="">Sin vincular</option>
+          @for (emp of empleados(); track emp.id) {
+            <option [value]="emp.id">{{ emp.nombre }} ({{ emp.cargo }})</option>
+          }
+        </select>
+      </div>
+      <fieldset>
+        <legend class="mb-1.5 text-xs font-semibold">Roles asignados *</legend>
+        <div class="flex flex-wrap gap-2">
+          @for (rol of availableRoles; track rol) {
+            <button
+              type="button"
+              (click)="toggleRoleSelection(rol)"
+              [attr.aria-pressed]="selectedRoles().includes(rol)"
+              class="min-h-9 rounded-full px-4 text-xs font-semibold border transition-colors"
+              [class]="
+                selectedRoles().includes(rol)
+                  ? 'bg-primary text-on-primary border-primary'
+                  : 'bg-surface-container-lowest text-on-surface border-outline-variant'
+              "
+            >
+              {{ rol }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <div class="flex justify-end gap-3 pt-3">
+        <button type="button" (click)="cerrarUsuarioModal()" class="min-h-10 rounded-full px-5 text-sm font-medium hover:bg-surface-container-high">
+          Cancelar
+        </button>
+        <button type="submit" [disabled]="saving() || selectedRoles().length === 0" class="min-h-10 rounded-full bg-primary px-6 text-sm font-semibold text-on-primary disabled:opacity-60">
+          Crear cuenta
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog
+    #deleteDialog
+    aria-labelledby="pers-del-title"
+    class="m-auto w-[calc(100%-1.5rem)] max-h-[90dvh] overflow-y-auto max-w-md rounded-3xl border border-outline-variant bg-surface-container-low p-4 text-on-surface sm:p-6"
+  >
+    <h2 id="pers-del-title" class="text-lg font-bold">Desactivar registro</h2>
+    <p class="mt-2 text-sm text-on-surface-variant">
+      ¿Confirmas desactivar a <strong>{{ deleteTarget()?.nombre }}</strong>?
+    </p>
+    <div class="mt-6 flex justify-end gap-3">
+      <button type="button" (click)="cerrarDelete()" class="min-h-10 rounded-full px-5 text-sm font-medium hover:bg-surface-container-high">
+        Cancelar
+      </button>
+      <button type="button" [disabled]="saving()" (click)="ejecutarDelete()" class="min-h-10 rounded-full bg-error px-5 text-sm font-semibold text-on-error disabled:opacity-60">
+        Desactivar
+      </button>
+    </div>
+  </dialog>
 </section>

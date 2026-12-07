@@ -1,1 +1,593 @@
-<p>ventas works!</p>
+<section class="space-y-6 m3-panel-enter">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h1 class="text-xl font-bold tracking-tight text-on-surface sm:text-2xl">Punto de Venta (POS) y Facturación</h1>
+      <p class="mt-0.5 text-sm text-on-surface-variant">
+        Cobro rápido sin distracciones y consulta paginada de facturas electrónicas JasperReports.
+      </p>
+    </div>
+
+    <div
+      role="tablist"
+      aria-label="Modo de vista POS"
+      class="grid w-full grid-cols-2 rounded-2xl border border-outline-variant bg-surface-container p-1 sm:inline-flex sm:w-auto sm:rounded-full"
+    >
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeView() === 'pos'"
+        (click)="activeView.set('pos')"
+        class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-colors sm:rounded-full sm:px-4 cursor-pointer"
+        [class]="
+          activeView() === 'pos'
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'text-on-surface-variant hover:text-on-surface'
+        "
+      >
+        <span class="material-icons-outlined text-base shrink-0" aria-hidden="true">point_of_sale</span>
+        <span class="truncate">Caja POS</span>
+        @if (unidadesCarrito() > 0) {
+          <span class="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-on-primary tabular-nums">
+            {{ unidadesCarrito() }}
+          </span>
+        }
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeView() === 'historial'"
+        (click)="activeView.set('historial')"
+        class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-colors sm:rounded-full sm:px-4 cursor-pointer"
+        [class]="
+          activeView() === 'historial'
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'text-on-surface-variant hover:text-on-surface'
+        "
+      >
+        <span class="material-icons-outlined text-base" aria-hidden="true">receipt_long</span>
+        <span>Historial de ventas ({{ ventas().length }})</span>
+      </button>
+    </div>
+  </header>
+
+  @if (activeView() === 'pos') {
+    <div class="grid items-start gap-6 lg:grid-cols-5 m3-panel-enter">
+      <section class="lg:col-span-3 min-w-0 space-y-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-on-surface">Catálogo disponible</h2>
+            <p class="text-xs text-on-surface-variant">
+              {{ productosCatalogo().length }} prendas con stock listas para facturar
+            </p>
+          </div>
+          <div class="w-full sm:w-64">
+            <label for="pos-search" class="sr-only">Buscar prenda en POS</label>
+            <input
+              id="pos-search"
+              type="search"
+              [ngModel]="searchCatalog()"
+              (ngModelChange)="setSearchCatalog($event)"
+              placeholder="Buscar prenda o SKU..."
+              class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3.5 text-sm"
+            />
+          </div>
+        </div>
+
+        @if (tiposCatalogo().length > 1) {
+          <div class="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0 no-scrollbar" role="group" aria-label="Filtrar categoría en caja">
+            <button
+              type="button"
+              (click)="setFiltroTipoPos('')"
+              class="shrink-0 min-h-8 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
+              [class]="
+                filtroTipoPos() === ''
+                  ? 'bg-primary text-on-primary'
+                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
+              "
+            >
+              Todas
+            </button>
+            @for (tipo of tiposCatalogo(); track tipo) {
+              <button
+                type="button"
+                (click)="setFiltroTipoPos(tipo)"
+                class="shrink-0 min-h-8 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
+                [class]="
+                  filtroTipoPos() === tipo
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
+                "
+              >
+                {{ tipo }}
+              </button>
+            }
+          </div>
+        }
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          @for (p of productosCatalogoPaginados(); track p.id) {
+            <article class="min-w-0 flex flex-col justify-between gap-3 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 hover:border-primary/40 transition-colors">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-bold text-on-surface">{{ p.nombre }}</p>
+                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span class="rounded-md bg-surface-container px-2 py-0.5 font-semibold text-on-surface">
+                      Talla {{ p.talla }}
+                    </span>
+                    <span class="rounded-md bg-surface-container px-2 py-0.5 text-on-surface-variant">
+                      Stock: {{ p.stock }}
+                    </span>
+                    @if (cantidadEnCarrito(p.id) > 0) {
+                      <span class="rounded-md bg-primary-container px-2 py-0.5 font-bold text-on-primary-container">
+                        En ticket: {{ cantidadEnCarrito(p.id) }}
+                      </span>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 border-t border-outline-variant pt-2.5">
+                <span class="text-base font-bold tabular-nums text-primary">{{ formatCop(p.precioFinal) }}</span>
+                <button
+                  type="button"
+                  [disabled]="cantidadEnCarrito(p.id) >= p.stock"
+                  (click)="agregarAlCarrito(p)"
+                  class="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-secondary-container px-3.5 text-xs font-semibold text-on-secondary-container hover:opacity-90 disabled:opacity-45 cursor-pointer"
+                >
+                  <span class="material-icons-outlined text-base" aria-hidden="true">add</span>
+                  <span>Agregar</span>
+                </button>
+              </div>
+            </article>
+          } @empty {
+            <p class="col-span-full py-8 text-center text-sm text-on-surface-variant">
+              No hay prendas disponibles con stock positivo para el filtro ingresado.
+            </p>
+          }
+        </div>
+
+        @if (productosCatalogo().length > catalogPageSize) {
+          <app-m3-paginator
+            [totalItems]="productosCatalogo().length"
+            [page]="catalogPage()"
+            [pageSize]="catalogPageSize"
+            [compact]="true"
+            itemLabel="prendas"
+            (pageChange)="catalogPage.set($event)"
+          />
+        }
+      </section>
+
+      <section class="lg:col-span-2 min-w-0 lg:sticky lg:top-20 flex flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-on-surface">Ticket de cobro</h2>
+            @if (carrito().length > 0) {
+              <button
+                type="button"
+                (click)="vaciarCarrito()"
+                class="text-xs font-semibold text-error hover:underline cursor-pointer"
+              >
+                Vaciar ticket
+              </button>
+            }
+          </div>
+
+          <div class="space-y-3">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="pos-cliente" class="text-xs font-semibold text-on-surface-variant">Cliente *</label>
+                <span class="text-[11px] text-on-surface-variant">{{ clientesFiltrados().length }} disponibles</span>
+              </div>
+              <input
+                type="search"
+                [ngModel]="clienteQuery()"
+                (ngModelChange)="setClienteQuery($event)"
+                placeholder="Buscar cliente por nombre o CC..."
+                aria-label="Filtrar cliente en POS"
+                class="min-h-9 w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 text-xs text-on-surface placeholder:text-outline"
+              />
+              <select
+                id="pos-cliente"
+                [ngModel]="selectedClienteId()"
+                (ngModelChange)="selectedClienteId.set($event ? +$event : null)"
+                class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+              >
+                <option [ngValue]="null">Selecciona un cliente</option>
+                @for (c of clientesFiltrados(); track c.id) {
+                  <option [value]="c.id">{{ c.nombre }} ({{ c.n_documento }})</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label for="pos-empleado" class="mb-1 block text-xs font-semibold text-on-surface-variant">Atiende *</label>
+              <select
+                id="pos-empleado"
+                [ngModel]="selectedEmpleadoId()"
+                (ngModelChange)="selectedEmpleadoId.set($event ? +$event : null)"
+                class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+              >
+                <option [ngValue]="null">Selecciona vendedor</option>
+                @for (e of empleados(); track e.id) {
+                  <option [value]="e.id">{{ e.nombre }}</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <span class="mb-1.5 block text-xs font-semibold text-on-surface-variant">Método de pago</span>
+              <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                @for (m of metodosPago; track m.id) {
+                  <button
+                    type="button"
+                    (click)="selectedMetodoPago.set(m.id)"
+                    class="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-semibold transition-colors cursor-pointer"
+                    [class]="
+                      selectedMetodoPago() === m.id
+                        ? 'border-primary bg-primary-container text-on-primary-container'
+                        : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-high'
+                    "
+                  >
+                    <span class="material-icons-outlined text-sm" aria-hidden="true">{{ m.icon }}</span>
+                    <span>{{ m.label }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="max-h-60 overflow-y-auto divide-y divide-outline-variant rounded-xl border border-outline-variant bg-surface-container-lowest">
+            @for (item of carrito(); track item.producto.id) {
+              <div class="flex items-center justify-between gap-2 p-3 text-sm">
+                <div class="min-w-0 flex-1">
+                  <p class="truncate font-semibold text-on-surface">{{ item.producto.nombre }}</p>
+                  <p class="text-xs text-on-surface-variant">
+                    {{ formatCop(item.producto.precioFinal) }} c/u · Talla {{ item.producto.talla }}
+                  </p>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    (click)="cambiarCantidad(item.producto.id, -1)"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface-container hover:bg-surface-container-high cursor-pointer"
+                    [attr.aria-label]="'Disminuir cantidad de ' + item.producto.nombre"
+                  >
+                    -
+                  </button>
+                  <span class="w-6 text-center font-bold tabular-nums">{{ item.cantidad }}</span>
+                  <button
+                    type="button"
+                    [disabled]="item.cantidad >= item.producto.stock"
+                    (click)="cambiarCantidad(item.producto.id, 1)"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface-container hover:bg-surface-container-high disabled:opacity-40 cursor-pointer"
+                    [attr.aria-label]="'Aumentar cantidad de ' + item.producto.nombre"
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    (click)="quitarDelCarrito(item.producto.id)"
+                    class="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-full text-error hover:bg-error-container cursor-pointer"
+                    [attr.aria-label]="'Quitar ' + item.producto.nombre"
+                  >
+                    <span class="material-icons-outlined text-base" aria-hidden="true">delete</span>
+                  </button>
+                </div>
+              </div>
+            } @empty {
+              <p class="p-6 text-center text-xs text-on-surface-variant">
+                Agrega prendas desde el catálogo para construir el ticket.
+              </p>
+            }
+          </div>
+        </div>
+
+        <div class="mt-4 space-y-2 rounded-2xl bg-surface-container p-4 text-sm">
+          <div class="flex justify-between text-xs text-on-surface-variant">
+            <span>Subtotal base</span>
+            <span class="tabular-nums">{{ formatCop(totalesCarrito().subtotal) }}</span>
+          </div>
+          <div class="flex justify-between text-xs text-on-surface-variant">
+            <span>IVA</span>
+            <span class="tabular-nums">{{ formatCop(totalesCarrito().totalIva) }}</span>
+          </div>
+          <div class="flex justify-between border-t border-outline-variant pt-2 text-lg font-bold text-on-surface">
+            <span>Total a pagar</span>
+            <span class="tabular-nums text-primary">{{ formatCop(totalesCarrito().totalPagado) }}</span>
+          </div>
+
+          <button
+            type="button"
+            [disabled]="submittingSale() || carrito().length === 0"
+            (click)="registrarVenta()"
+            class="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-on-primary disabled:opacity-50 cursor-pointer"
+          >
+            <span class="material-icons-outlined text-lg" aria-hidden="true">check_circle</span>
+            <span>{{ submittingSale() ? 'Registrando venta...' : 'Registrar venta' }}</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  } @else {
+    <section class="space-y-4 m3-panel-enter">
+      <div class="grid grid-cols-1 gap-3 rounded-2xl bg-surface-container-low p-4 sm:flex sm:flex-wrap sm:items-end sm:justify-between">
+        <div class="min-w-0 sm:min-w-[220px] sm:flex-1">
+          <label for="hist-search" class="mb-1 block text-xs font-semibold text-on-surface-variant">
+            Buscar por factura, cliente o vendedor
+          </label>
+          <input
+            id="hist-search"
+            type="search"
+            [ngModel]="histSearch()"
+            (ngModelChange)="setHistSearch($event)"
+            placeholder="Ej. FEV-2026 o Sofía..."
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3.5 text-sm"
+          />
+        </div>
+
+        <div class="w-full sm:w-44">
+          <label for="hist-estado" class="mb-1 block text-xs font-semibold text-on-surface-variant">Estado</label>
+          <select
+            id="hist-estado"
+            [ngModel]="filtroEstado()"
+            (ngModelChange)="filtroEstado.set($event); cargarTodo()"
+            class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+          >
+            <option value="">Todas</option>
+            <option value="COMPLETADA">Completadas</option>
+            <option value="ANULADA">Anuladas</option>
+          </select>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <div class="rounded-2xl bg-surface-container-low p-6 text-center text-sm text-on-surface-variant" aria-busy="true">
+          Cargando historial de ventas...
+        </div>
+      } @else if (error(); as errMsg) {
+        <div role="alert" class="rounded-2xl bg-error-container p-5 text-on-error-container">
+          <p>{{ errMsg }}</p>
+        </div>
+      } @else {
+        <div class="space-y-3 sm:hidden">
+          @for (v of ventasPaginadas(); track v.id) {
+            <article class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="font-bold tabular-nums text-on-surface">{{ v.numeroFactura }}</p>
+                  <p class="text-xs text-on-surface-variant">{{ v.fechaVenta | date: 'dd/MM/yyyy HH:mm' }}</p>
+                </div>
+                <span
+                  class="inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                  [class]="
+                    v.estado === 'COMPLETADA'
+                      ? 'bg-success-container text-on-success-container'
+                      : 'bg-error-container text-on-error-container'
+                  "
+                >
+                  {{ v.estado }}
+                </span>
+              </div>
+
+              <div class="space-y-1 text-xs">
+                <p class="font-semibold text-on-surface">{{ v.clienteNombre }}</p>
+                <p class="text-on-surface-variant">Atendió: {{ v.empleadoNombre }} · {{ v.metodoPago }}</p>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 border-t border-outline-variant pt-2.5">
+                <span class="text-base font-bold tabular-nums text-primary">{{ formatCop(v.totalPagado) }}</span>
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    (click)="verDetalle(v)"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high cursor-pointer"
+                    [attr.aria-label]="'Ver detalle de ' + v.numeroFactura"
+                  >
+                    <span class="material-icons-outlined text-lg" aria-hidden="true">visibility</span>
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="downloadingId() === v.id"
+                    (click)="descargarPdf(v)"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-full text-primary hover:bg-primary-container cursor-pointer"
+                    [attr.aria-label]="'Descargar factura PDF de ' + v.numeroFactura"
+                  >
+                    <span class="material-icons-outlined text-lg" aria-hidden="true">picture_as_pdf</span>
+                  </button>
+                  @if (isAdmin() && v.estado === 'COMPLETADA') {
+                    <button
+                      type="button"
+                      (click)="confirmarAnular(v)"
+                      class="inline-flex h-9 w-9 items-center justify-center rounded-full text-error hover:bg-error-container cursor-pointer"
+                      [attr.aria-label]="'Anular ' + v.numeroFactura"
+                    >
+                      <span class="material-icons-outlined text-lg" aria-hidden="true">block</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            </article>
+          } @empty {
+            <div class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-8 text-center text-sm text-on-surface-variant">
+              No hay ventas registradas para el filtro actual.
+            </div>
+          }
+        </div>
+
+        <div class="hidden sm:block overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest">
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-left text-sm">
+              <thead class="bg-surface-container-low text-xs uppercase tracking-wider text-on-surface-variant">
+                <tr>
+                  <th class="px-4 py-3 font-semibold">Factura / Fecha</th>
+                  <th class="px-4 py-3 font-semibold">Cliente / Vendedor</th>
+                  <th class="px-4 py-3 font-semibold">Pago</th>
+                  <th class="px-4 py-3 font-semibold">Total</th>
+                  <th class="px-4 py-3 font-semibold">Estado</th>
+                  <th class="px-4 py-3 text-right font-semibold">Acciones</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant">
+                @for (v of ventasPaginadas(); track v.id) {
+                  <tr class="hover:bg-surface-container-low/50">
+                    <td class="px-4 py-3">
+                      <p class="font-semibold tabular-nums text-on-surface">{{ v.numeroFactura }}</p>
+                      <p class="text-xs text-on-surface-variant">{{ v.fechaVenta | date: 'dd/MM/yyyy HH:mm' }}</p>
+                    </td>
+                    <td class="px-4 py-3">
+                      <p class="font-medium text-on-surface">{{ v.clienteNombre }}</p>
+                      <p class="text-xs text-on-surface-variant">{{ v.empleadoNombre }}</p>
+                    </td>
+                    <td class="px-4 py-3 text-xs font-semibold text-on-surface-variant">{{ v.metodoPago }}</td>
+                    <td class="px-4 py-3 font-bold tabular-nums text-on-surface">{{ formatCop(v.totalPagado) }}</td>
+                    <td class="px-4 py-3">
+                      <span
+                        class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                        [class]="
+                          v.estado === 'COMPLETADA'
+                            ? 'bg-success-container text-on-success-container'
+                            : 'bg-error-container text-on-error-container'
+                        "
+                      >
+                        {{ v.estado }}
+                      </span>
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        (click)="verDetalle(v)"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high cursor-pointer"
+                        [attr.aria-label]="'Ver detalle de ' + v.numeroFactura"
+                      >
+                        <span class="material-icons-outlined text-lg" aria-hidden="true">visibility</span>
+                      </button>
+                      <button
+                        type="button"
+                        [disabled]="downloadingId() === v.id"
+                        (click)="descargarPdf(v)"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-full text-primary hover:bg-primary-container cursor-pointer"
+                        [attr.aria-label]="'Descargar factura PDF de ' + v.numeroFactura"
+                      >
+                        <span class="material-icons-outlined text-lg" aria-hidden="true">picture_as_pdf</span>
+                      </button>
+                      @if (isAdmin() && v.estado === 'COMPLETADA') {
+                        <button
+                          type="button"
+                          (click)="confirmarAnular(v)"
+                          class="inline-flex h-9 w-9 items-center justify-center rounded-full text-error hover:bg-error-container cursor-pointer"
+                          [attr.aria-label]="'Anular ' + v.numeroFactura"
+                        >
+                          <span class="material-icons-outlined text-lg" aria-hidden="true">block</span>
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="px-6 py-12 text-center text-on-surface-variant">
+                      No hay ventas registradas para el filtro actual.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <app-m3-paginator
+          [totalItems]="ventasFiltradas().length"
+          [page]="histPage()"
+          [pageSize]="histPageSize()"
+          [pageSizeOptions]="[10, 25, 50]"
+          itemLabel="ventas"
+          (pageChange)="histPage.set($event)"
+          (pageSizeChange)="onHistPageSizeChange($event)"
+        />
+      }
+    </section>
+  }
+
+  <dialog
+    #detailDialog
+    aria-labelledby="venta-detail-title"
+    class="m-auto w-[calc(100%-1.5rem)] max-h-[90dvh] overflow-y-auto max-w-2xl rounded-3xl border border-outline-variant bg-surface-container-low p-4 text-on-surface sm:p-6"
+  >
+    @if (selectedVenta(); as v) {
+      <div class="mb-4 flex items-center justify-between gap-3 border-b border-outline-variant pb-3">
+        <div class="min-w-0">
+          <h2 id="venta-detail-title" class="truncate text-lg font-bold">Detalle {{ v.numeroFactura }}</h2>
+          <p class="text-xs text-on-surface-variant">
+            Cliente: {{ v.clienteNombre }} ({{ v.clienteDocumento }}) · Atendido por {{ v.empleadoNombre }}
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="cerrarDetalle()"
+          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-container-high"
+          aria-label="Cerrar detalle"
+        >
+          <span class="material-icons-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-left text-sm">
+          <thead class="text-xs uppercase text-on-surface-variant border-b border-outline-variant">
+            <tr>
+              <th class="py-2 pr-3">Producto</th>
+              <th class="py-2 px-2 text-center">Cant.</th>
+              <th class="py-2 px-2 text-right">Unit. c/IVA</th>
+              <th class="py-2 pl-2 text-right">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant">
+            @for (d of v.detalles; track d.id) {
+              <tr>
+                <td class="py-2.5 pr-3 font-medium">{{ d.productoNombre }}</td>
+                <td class="py-2.5 px-2 text-center tabular-nums">{{ d.cantidad }}</td>
+                <td class="py-2.5 px-2 text-right tabular-nums">{{ formatCop(d.precioUnitario) }}</td>
+                <td class="py-2.5 pl-2 text-right font-semibold tabular-nums">{{ formatCop(d.subtotal) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-outline-variant pt-4 text-sm">
+        <div>
+          <span class="text-on-surface-variant">Subtotal: {{ formatCop(v.subtotal) }} · IVA: {{ formatCop(v.totalIva) }}</span>
+          <p class="text-base font-bold">Total: {{ formatCop(v.totalPagado) }}</p>
+        </div>
+        <button
+          type="button"
+          (click)="descargarPdf(v)"
+          class="inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-5 text-xs font-semibold text-on-primary"
+        >
+          <span class="material-icons-outlined text-base" aria-hidden="true">picture_as_pdf</span>
+          <span>Descargar PDF</span>
+        </button>
+      </div>
+    }
+  </dialog>
+
+  <dialog
+    #anularDialog
+    aria-labelledby="venta-anular-title"
+    class="m-auto w-[calc(100%-1.5rem)] max-h-[90dvh] overflow-y-auto max-w-md rounded-3xl border border-outline-variant bg-surface-container-low p-4 text-on-surface sm:p-6"
+  >
+    <h2 id="venta-anular-title" class="text-lg font-bold">Anular venta</h2>
+    <p class="mt-2 text-sm text-on-surface-variant">
+      ¿Confirmas anular la factura <strong>{{ ventaToAnular()?.numeroFactura }}</strong>? El stock de cada prenda será devuelto automáticamente al inventario.
+    </p>
+    <div class="mt-6 flex justify-end gap-3">
+      <button type="button" (click)="cerrarAnular()" class="min-h-10 rounded-full px-5 text-sm font-medium hover:bg-surface-container-high">
+        Cancelar
+      </button>
+      <button type="button" [disabled]="submittingSale()" (click)="ejecutarAnular()" class="min-h-10 rounded-full bg-error px-5 text-sm font-semibold text-on-error disabled:opacity-60">
+        Anular factura
+      </button>
+    </div>
+  </dialog>
+</section>

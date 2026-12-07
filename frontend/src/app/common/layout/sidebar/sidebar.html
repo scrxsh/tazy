@@ -1,37 +1,117 @@
-<aside class="w-64 h-screen bg-gray-50 text-gray-900 fixed top-0 left-0 flex flex-col shadow-2xl py-3 px-2 select-none">
-    <div class="flex p-6 text-xl font-bold border-b border-gray-300 justify-between items-center">
-        <div class="flex space-x-2">
-            <i class="material-icons-outlined text-gray-700">auto_fix_high</i>
-            <span>tazy</span>
-        </div>
-        <button>
-            <span class="material-icons-outlined  text-gray-700 text-xl">keyboard_arrow_right</span>   
-        </button>
-    </div>
-    <nav class="flex-1 p-3 space-y-2 overflow-y-auto">
-        <a routerLink="/dashboard" routerLinkActive="bg-gray-300 text-gray-900" class="flex px-4 py-2 rounded-lg hover:bg-gray-200 space-x-1.5 items-center transition delay-150 duration-200 ease-in-out hover:-translate-y-1 hover:scale-105">
-            <span class="material-icons-outlined text-gray-700 text-xl">pie_chart</span> 
-            <span>Dashboard</span>
-        </a>
-        <a routerLink="/analytics" routerLinkActive="bg-gray-300 text-gray-900" class="flex px-4 py-2 rounded-lg hover:bg-gray-200 space-x-1.5 items-center transition delay-150 duration-200 ease-in-out hover:-translate-y-1 hover:scale-105">
-            <span class="material-icons-outlined text-gray-700 text-xl">analytics</span> 
-            <span>Analytics</span>
-        </a>
-        <a routerLink="/productos" routerLinkActive="bg-gray-300 text-gray-900" class="flex px-4 py-2 rounded-lg hover:bg-gray-200 space-x-1.5 items-center transition delay-150 duration-200 ease-in-out hover:-translate-y-1 hover:scale-105">
-            <span class="material-icons-outlined text-gray-700 text-xl">shopping_bag</span> 
-            <span>Productos</span>
-        </a>
-        <a routerLink="/ventas" routerLinkActive="bg-gray-300 text-gray-900" class="flex px-4 py-2 rounded-lg hover:bg-gray-200 space-x-1.5 items-center transition delay-150 duration-200 ease-in-out hover:-translate-y-1 hover:scale-105">
-            <span class="material-icons-outlined text-gray-700 text-xl">attach_money</span>
-            <span>Ventas</span>
-        </a>
-        <a routerLink="/usuarios" routerLinkActive="bg-gray-300 text-gray-900" class="flex px-4 py-2 rounded-lg hover:bg-gray-200 space-x-1.5 items-center transition delay-150 duration-200 ease-in-out hover:-translate-y-1 hover:scale-105">
-            <span class="material-icons-outlined text-gray-700 text-xl">groups</span>
-            <span>Usuarios</span>
-        </a>
-        <a routerLink="/reportes" routerLinkActive="bg-gray-300 text-gray-900" class="flex px-4 py-2 rounded-lg hover:bg-gray-200 space-x-1.5 items-center transition delay-150 duration-200 ease-in-out hover:-translate-y-1 hover:scale-105">
-            <span class="material-icons-outlined text-gray-700 text-xl">document_scanner</span>
-            <span>Reportes</span>
-        </a>
-    </nav>
+<aside
+  aria-label="Navegación principal"
+  class="hidden md:flex md:sticky md:top-0 h-dvh shrink-0 flex-col bg-surface-container-low text-on-surface border-r border-outline-variant transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] z-30"
+  [class.w-64]="!isCollapsed()"
+  [class.w-20]="isCollapsed()"
+>
+  <div
+    class="flex h-16 items-center border-b border-outline-variant px-3.5"
+    [class.justify-between]="!isCollapsed()"
+    [class.justify-center]="isCollapsed()"
+  >
+    @if (!isCollapsed()) {
+      <a
+        routerLink="/dashboard"
+        class="flex items-center gap-2.5 rounded-2xl px-1.5 py-1 text-on-surface hover:bg-surface-container-high transition-colors min-w-0"
+      >
+        <span
+          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary shadow-xs"
+          aria-hidden="true"
+        >
+          <span class="material-icons-outlined text-xl">storefront</span>
+        </span>
+        <span class="min-w-0">
+          <span class="block truncate text-base font-bold tracking-tight text-on-surface">
+            Tazy-SM
+          </span>
+          <span class="block truncate text-[11px] font-medium text-on-surface-variant">
+            Gestión Textil & POS
+          </span>
+        </span>
+      </a>
+    }
+
+    <button
+      type="button"
+      (click)="handleToggleCollapse()"
+      class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+      [attr.aria-label]="isCollapsed() ? 'Expandir menú lateral' : 'Colapsar menú lateral'"
+      [attr.aria-expanded]="!isCollapsed()"
+      [title]="isCollapsed() ? 'Expandir barra lateral' : 'Colapsar barra lateral'"
+    >
+      <span class="material-icons-outlined text-xl" aria-hidden="true">
+        {{ isCollapsed() ? 'chevron_right' : 'chevron_left' }}
+      </span>
+    </button>
+  </div>
+
+  <nav aria-label="Módulos principales" class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+    @for (item of visibleItems(); track item.route) {
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="bg-secondary-container text-on-secondary-container font-semibold"
+        [title]="isCollapsed() ? item.label : ''"
+        class="group flex min-h-11 items-center gap-3 rounded-full px-3.5 py-2.5 text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-150"
+        [class.justify-center]="isCollapsed()"
+        [class.px-0]="isCollapsed()"
+      >
+        <span
+          class="material-icons-outlined text-xl shrink-0 transition-transform duration-150 group-hover:scale-105"
+          aria-hidden="true"
+        >
+          {{ item.icon }}
+        </span>
+        @if (!isCollapsed()) {
+          <span class="truncate">{{ item.label }}</span>
+        }
+      </a>
+    }
+  </nav>
+
+  <div class="border-t border-outline-variant p-3 space-y-1">
+    <button
+      type="button"
+      (click)="openSupport()"
+      [title]="isCollapsed() ? 'Soporte' : ''"
+      class="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer"
+      [class.justify-center]="isCollapsed()"
+      [class.px-0]="isCollapsed()"
+      aria-label="Abrir centro de soporte"
+    >
+      <span class="material-icons-outlined text-xl shrink-0" aria-hidden="true">help_outline</span>
+      @if (!isCollapsed()) {
+        <span class="truncate">Soporte</span>
+      }
+    </button>
+
+    <button
+      type="button"
+      (click)="openSettings()"
+      [title]="isCollapsed() ? 'Configuración' : ''"
+      class="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer"
+      [class.justify-center]="isCollapsed()"
+      [class.px-0]="isCollapsed()"
+      aria-label="Abrir configuración de apariencia"
+    >
+      <span class="material-icons-outlined text-xl shrink-0" aria-hidden="true">settings</span>
+      @if (!isCollapsed()) {
+        <span class="truncate">Configuración</span>
+      }
+    </button>
+
+    <button
+      type="button"
+      (click)="logout()"
+      [title]="isCollapsed() ? 'Cerrar sesión' : ''"
+      class="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 py-2 text-sm font-semibold text-error hover:bg-error-container hover:text-on-error-container transition-colors cursor-pointer"
+      [class.justify-center]="isCollapsed()"
+      [class.px-0]="isCollapsed()"
+      aria-label="Cerrar sesión"
+    >
+      <span class="material-icons-outlined text-xl shrink-0" aria-hidden="true">logout</span>
+      @if (!isCollapsed()) {
+        <span class="truncate">Cerrar sesión</span>
+      }
+    </button>
+  </div>
 </aside>

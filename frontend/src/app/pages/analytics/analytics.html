@@ -1,1 +1,102 @@
-<p>analytics works!</p>
+<section class="space-y-6 m3-panel-enter">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h1 class="text-xl font-bold tracking-tight text-on-surface sm:text-2xl">Analítica y Predicción ML</h1>
+      <p class="mt-0.5 text-sm text-on-surface-variant">
+        Simulación de unidades estimadas mediante la red neuronal DeepLearning4j y métricas de demanda.
+      </p>
+    </div>
+
+    @if (isAdmin()) {
+      <button
+        type="button"
+        [disabled]="entrenando()"
+        (click)="entrenarModelo()"
+        class="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary disabled:opacity-60"
+      >
+        <span class="material-icons-outlined text-lg" aria-hidden="true">model_training</span>
+        <span>{{ entrenando() ? 'Entrenando modelo...' : 'Entrenar modelo ML' }}</span>
+      </button>
+    }
+  </header>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <section class="min-w-0 rounded-2xl bg-surface-container-low p-4 sm:p-6 space-y-4">
+      <h2 class="text-base font-bold text-on-surface">Predictor de demanda por precio</h2>
+      <p class="text-xs text-on-surface-variant">
+        Consulta el endpoint <code class="break-all">/api/prediccion/valor_venta</code> para estimar unidades esperadas.
+      </p>
+
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div class="min-w-0 flex-1">
+          <label for="ml-precio" class="mb-1 block text-xs font-semibold text-on-surface-variant">
+            Precio objetivo (COP)
+          </label>
+          <input
+            id="ml-precio"
+            type="number"
+            min="1"
+            step="1000"
+            [ngModel]="precioConsulta()"
+            (ngModelChange)="precioConsulta.set(+$event)"
+            class="min-h-11 w-full rounded-xl border border-outline bg-surface-container-lowest px-3.5 text-sm"
+          />
+        </div>
+        <button
+          type="button"
+          [disabled]="prediciendo()"
+          (click)="consultarPrediccion()"
+          class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-secondary-container px-5 text-sm font-semibold text-on-secondary-container disabled:opacity-60 sm:w-auto"
+        >
+          <span class="material-icons-outlined text-lg" aria-hidden="true">auto_graph</span>
+          <span>{{ prediciendo() ? 'Calculando...' : 'Predecir' }}</span>
+        </button>
+      </div>
+
+      @if (prediccionError(); as errMsg) {
+        <div role="alert" class="rounded-xl bg-error-container px-4 py-3 text-xs text-on-error-container">
+          {{ errMsg }}
+        </div>
+      }
+
+      @if (prediccionResultado() !== null) {
+        <div class="rounded-2xl bg-primary-container p-5 text-on-primary-container">
+          <p class="text-xs font-semibold uppercase tracking-wider opacity-85">Unidades estimadas</p>
+          <p class="mt-1 text-3xl font-bold tabular-nums">{{ prediccionResultado()!.toFixed(2) }}</p>
+          <p class="mt-1 text-xs">Para un ticket de {{ formatCop(precioConsulta()) }}</p>
+        </div>
+      }
+    </section>
+
+    <section class="min-w-0 rounded-2xl bg-surface-container-low p-4 sm:p-6 space-y-4">
+      <h2 class="text-base font-bold text-on-surface">Prendas con mayor rotación</h2>
+      @if (revenueChart().labels.length > 0) {
+        <app-m3-chart
+          type="bar"
+          [labels]="revenueChart().labels"
+          [datasets]="revenueChart().datasets"
+          [currencyFormat]="true"
+          heightClass="h-56"
+          ariaLabel="Gráfica de ingresos por prenda con mayor rotación"
+        />
+      }
+      @if (resumen(); as data) {
+        <ul class="space-y-3">
+          @for (item of data.topProductos; track item.productoId) {
+            <li class="flex items-center justify-between gap-3 rounded-xl bg-surface-container-lowest px-4 py-3 text-sm">
+              <div class="min-w-0">
+                <p class="truncate font-semibold text-on-surface">{{ item.nombre }}</p>
+                <p class="text-xs text-on-surface-variant">SKU {{ item.sku }} · {{ item.unidadesVendidas }} uds</p>
+              </div>
+              <span class="shrink-0 font-bold tabular-nums text-primary">{{ formatCop(item.ingresos) }}</span>
+            </li>
+          } @empty {
+            <li class="text-sm text-on-surface-variant">Registra ventas completadas para calcular rotación.</li>
+          }
+        </ul>
+      } @else {
+        <p class="text-sm text-on-surface-variant">Cargando métricas de rotación...</p>
+      }
+    </section>
+  </div>
+</section>

@@ -1,1 +1,306 @@
-dashboard works!
+<section class="space-y-6 m3-panel-enter">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h1 class="text-xl font-bold tracking-tight text-on-surface sm:text-2xl">Resumen Comercial</h1>
+      <p class="mt-0.5 text-sm text-on-surface-variant">
+        Métricas en tiempo real de ventas, ingresos e inventario textil.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        (click)="cargarResumen()"
+        class="inline-flex min-h-10 items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-4 text-sm font-medium text-on-surface hover:bg-surface-container-high"
+      >
+        <span class="material-icons-outlined text-lg" aria-hidden="true">refresh</span>
+        <span>Actualizar</span>
+      </button>
+      @if (canSell()) {
+        <a
+          routerLink="/ventas"
+          class="inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary hover:opacity-95"
+        >
+          <span class="material-icons-outlined text-lg" aria-hidden="true">add_shopping_cart</span>
+          <span>Nueva venta</span>
+        </a>
+      }
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true" aria-label="Cargando métricas">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="h-28 rounded-2xl bg-surface-container-low p-5">
+          <div class="h-3 w-24 rounded bg-surface-container-highest"></div>
+          <div class="mt-4 h-7 w-32 rounded bg-surface-container-highest"></div>
+        </div>
+      }
+    </div>
+  } @else if (error(); as errMsg) {
+    <div role="alert" class="rounded-2xl bg-error-container p-6 text-on-error-container">
+      <p class="font-semibold">{{ errMsg }}</p>
+      <button
+        type="button"
+        (click)="cargarResumen()"
+        class="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-error px-4 text-sm font-semibold text-on-error"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (resumen(); as data) {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <article class="rounded-2xl bg-surface-container-low p-5">
+        <div class="flex items-center justify-between text-on-surface-variant">
+          <span class="text-xs font-semibold uppercase tracking-wider">Ingresos totales</span>
+          <span class="material-icons-outlined text-primary" aria-hidden="true">payments</span>
+        </div>
+        <p class="mt-3 text-2xl font-bold tabular-nums text-on-surface">{{ formatCop(data.ingresosTotales) }}</p>
+        <p class="mt-1 text-xs text-on-surface-variant">Mes actual: {{ formatCop(data.ingresosMes) }}</p>
+      </article>
+
+      <article class="rounded-2xl bg-surface-container-low p-5">
+        <div class="flex items-center justify-between text-on-surface-variant">
+          <span class="text-xs font-semibold uppercase tracking-wider">Ventas completadas</span>
+          <span class="material-icons-outlined text-primary" aria-hidden="true">receipt</span>
+        </div>
+        <p class="mt-3 text-2xl font-bold tabular-nums text-on-surface">{{ data.ventasTotales }}</p>
+        <p class="mt-1 text-xs text-on-surface-variant">Hoy: {{ data.ventasHoy }} registradas</p>
+      </article>
+
+      <article class="rounded-2xl bg-surface-container-low p-5">
+        <div class="flex items-center justify-between text-on-surface-variant">
+          <span class="text-xs font-semibold uppercase tracking-wider">Catálogo y clientes</span>
+          <span class="material-icons-outlined text-secondary" aria-hidden="true">inventory_2</span>
+        </div>
+        <p class="mt-3 text-2xl font-bold tabular-nums text-on-surface">{{ data.productosActivos }} prendas</p>
+        <p class="mt-1 text-xs text-on-surface-variant">{{ data.clientesActivos }} clientes activos</p>
+      </article>
+
+      <article
+        class="rounded-2xl p-5"
+        [class]="data.stockBajoCount > 0 ? 'bg-warning-container text-on-warning-container' : 'bg-success-container text-on-success-container'"
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider">Alertas de stock</span>
+          <span class="material-icons-outlined" aria-hidden="true">
+            {{ data.stockBajoCount > 0 ? 'warning_amber' : 'check_circle' }}
+          </span>
+        </div>
+        <p class="mt-3 text-2xl font-bold tabular-nums">{{ data.stockBajoCount }}</p>
+        <p class="mt-1 text-xs opacity-90">
+          {{ data.stockBajoCount > 0 ? 'Prendas en mínimo o agotadas' : 'Inventario saludable' }}
+        </p>
+      </article>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <article class="lg:col-span-2 min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-on-surface">Evolución de facturación</h2>
+            <p class="text-xs text-on-surface-variant">{{ salesTrendChart().subtitle }}</p>
+          </div>
+          <span class="rounded-full bg-primary-container px-2.5 py-0.5 text-[11px] font-semibold text-on-primary-container">
+            COP
+          </span>
+        </div>
+
+        @if (salesTrendChart().labels.length > 0) {
+          <app-m3-chart
+            type="line"
+            [labels]="salesTrendChart().labels"
+            [datasets]="salesTrendChart().datasets"
+            [currencyFormat]="true"
+            heightClass="h-64"
+            ariaLabel="Gráfica de evolución de ingresos por ventas"
+          />
+        } @else {
+          <div class="flex h-64 items-center justify-center rounded-xl bg-surface-container text-sm text-on-surface-variant">
+            Registra ventas completadas para visualizar la tendencia.
+          </div>
+        }
+      </article>
+
+      <article class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
+        <div class="mb-4 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-on-surface">Métodos de pago</h2>
+            <p class="text-xs text-on-surface-variant">Distribución de ventas completadas</p>
+          </div>
+          <span class="material-icons-outlined text-primary" aria-hidden="true">donut_large</span>
+        </div>
+
+        @if (paymentMethodChart().labels.length > 0) {
+          <app-m3-chart
+            type="doughnut"
+            [labels]="paymentMethodChart().labels"
+            [datasets]="paymentMethodChart().datasets"
+            heightClass="h-64"
+            ariaLabel="Gráfica circular de métodos de pago"
+          />
+        } @else {
+          <div class="flex h-64 items-center justify-center rounded-xl bg-surface-container text-sm text-on-surface-variant">
+            Sin datos de métodos de pago.
+          </div>
+        }
+      </article>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <div class="lg:col-span-2 min-w-0 rounded-2xl bg-surface-container-lowest border border-outline-variant overflow-hidden">
+        <div class="flex items-center justify-between gap-2 border-b border-outline-variant px-4 py-3.5 sm:px-5 sm:py-4">
+          <h2 class="text-base font-bold text-on-surface">Últimas ventas</h2>
+          @if (canSell()) {
+            <a routerLink="/ventas" class="shrink-0 text-xs font-semibold text-primary hover:underline">Ver historial</a>
+          }
+        </div>
+        <div class="divide-y divide-outline-variant sm:hidden">
+          @for (v of data.ultimasVentas; track v.id) {
+            <div class="flex items-center justify-between gap-3 p-4">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-bold tabular-nums text-on-surface">{{ v.numeroFactura }}</span>
+                  <span
+                    class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                    [class]="
+                      v.estado === 'COMPLETADA'
+                        ? 'bg-success-container text-on-success-container'
+                        : 'bg-error-container text-on-error-container'
+                    "
+                  >
+                    {{ v.estado }}
+                  </span>
+                </div>
+                <p class="truncate text-xs font-medium text-on-surface">{{ v.clienteNombre }}</p>
+                <p class="text-[11px] text-on-surface-variant">{{ v.fechaVenta | date: 'dd/MM/yy HH:mm' }}</p>
+              </div>
+              <div class="flex shrink-0 flex-col items-end gap-1">
+                <span class="text-sm font-bold tabular-nums text-primary">{{ formatCop(v.totalPagado) }}</span>
+                <button
+                  type="button"
+                  [disabled]="downloadingId() === v.id"
+                  (click)="descargarFactura(v.id, v.numeroFactura)"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary hover:bg-primary-container"
+                  [attr.aria-label]="'Descargar factura PDF ' + v.numeroFactura"
+                >
+                  <span class="material-icons-outlined text-lg" aria-hidden="true">picture_as_pdf</span>
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <p class="px-4 py-8 text-center text-sm text-on-surface-variant">Aún no hay ventas registradas.</p>
+          }
+        </div>
+        <div class="hidden sm:block overflow-x-auto">
+          <table class="min-w-full text-left text-sm">
+            <thead class="bg-surface-container-low text-xs uppercase tracking-wider text-on-surface-variant">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Factura</th>
+                <th class="px-4 py-3 font-semibold">Cliente</th>
+                <th class="px-4 py-3 font-semibold">Fecha</th>
+                <th class="px-4 py-3 font-semibold">Total</th>
+                <th class="px-4 py-3 font-semibold">Estado</th>
+                <th class="px-4 py-3 text-right font-semibold">PDF</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              @for (v of data.ultimasVentas; track v.id) {
+                <tr class="hover:bg-surface-container-low/60">
+                  <td class="px-4 py-3 font-semibold tabular-nums">{{ v.numeroFactura }}</td>
+                  <td class="px-4 py-3">{{ v.clienteNombre }}</td>
+                  <td class="px-4 py-3 text-on-surface-variant">{{ v.fechaVenta | date: 'dd/MM/yy HH:mm' }}</td>
+                  <td class="px-4 py-3 font-semibold tabular-nums">{{ formatCop(v.totalPagado) }}</td>
+                  <td class="px-4 py-3">
+                    <span
+                      class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      [class]="
+                        v.estado === 'COMPLETADA'
+                          ? 'bg-success-container text-on-success-container'
+                          : 'bg-error-container text-on-error-container'
+                      "
+                    >
+                      {{ v.estado }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      [disabled]="downloadingId() === v.id"
+                      (click)="descargarFactura(v.id, v.numeroFactura)"
+                      class="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary hover:bg-primary-container"
+                      [attr.aria-label]="'Descargar factura PDF ' + v.numeroFactura"
+                    >
+                      <span class="material-icons-outlined text-lg" aria-hidden="true">picture_as_pdf</span>
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="px-4 py-10 text-center text-sm text-on-surface-variant">
+                    Aún no hay ventas registradas.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="min-w-0 space-y-6">
+        <section class="rounded-2xl bg-surface-container-low p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold text-on-surface">Stock crítico</h2>
+            <a routerLink="/productos" class="text-xs font-semibold text-primary hover:underline">Gestionar</a>
+          </div>
+          <ul class="space-y-2.5">
+            @for (p of data.productosStockBajo.slice(0, 5); track p.id) {
+              <li class="flex items-center justify-between gap-2 rounded-xl bg-surface-container-lowest px-3 py-2.5 text-sm">
+                <div class="min-w-0">
+                  <p class="truncate font-semibold text-on-surface">{{ p.nombre }}</p>
+                  <p class="text-xs text-on-surface-variant">Talla {{ p.talla }} · {{ p.sku }}</p>
+                </div>
+                <span class="shrink-0 rounded-full bg-warning-container px-2.5 py-0.5 text-xs font-bold text-on-warning-container">
+                  {{ p.stock }} uds
+                </span>
+              </li>
+            } @empty {
+              <li class="text-sm text-on-surface-variant">No hay prendas bajo el mínimo configurado.</li>
+            }
+          </ul>
+        </section>
+
+        <section class="rounded-2xl bg-surface-container-low p-5">
+          <h2 class="mb-3 text-base font-bold text-on-surface">Top prendas vendidas</h2>
+          @if (topProductsChart().labels.length > 0) {
+            <div class="mb-4">
+              <app-m3-chart
+                type="bar"
+                [horizontal]="true"
+                [labels]="topProductsChart().labels"
+                [datasets]="topProductsChart().datasets"
+                heightClass="h-44"
+                ariaLabel="Gráfica de barras de prendas más vendidas"
+              />
+            </div>
+          }
+          <ul class="space-y-2.5">
+            @for (top of data.topProductos; track top.productoId) {
+              <li class="flex items-center justify-between gap-2 text-sm">
+                <div class="min-w-0">
+                  <p class="truncate font-medium text-on-surface">{{ top.nombre }}</p>
+                  <p class="text-xs text-on-surface-variant">{{ top.unidadesVendidas }} unidades</p>
+                </div>
+                <span class="shrink-0 font-semibold tabular-nums text-on-surface">
+                  {{ formatCop(top.ingresos) }}
+                </span>
+              </li>
+            } @empty {
+              <li class="text-sm text-on-surface-variant">Sin datos de ventas completadas todavía.</li>
+            }
+          </ul>
+        </section>
+      </div>
+    </div>
+  }
+</section>

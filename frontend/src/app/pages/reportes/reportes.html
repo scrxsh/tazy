@@ -1,1 +1,223 @@
-<p>reportes works!</p>
+<section class="space-y-6 m3-panel-enter">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h1 class="text-xl font-bold tracking-tight text-on-surface sm:text-2xl">Reportes y Facturación</h1>
+      <p class="mt-0.5 text-sm text-on-surface-variant">
+        Consulta contable paginada por rango de fechas, exportación CSV y facturas PDF JasperReports.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="exportarCsv()"
+      class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-secondary-container px-5 text-sm font-semibold text-on-secondary-container hover:opacity-90 sm:w-auto cursor-pointer"
+    >
+      <span class="material-icons-outlined text-lg" aria-hidden="true">download</span>
+      <span>Exportar CSV</span>
+    </button>
+  </header>
+
+  <div class="grid grid-cols-1 gap-3 rounded-2xl bg-surface-container-low p-4 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">
+    <div class="min-w-0 sm:col-span-2 lg:min-w-[200px] lg:flex-1">
+      <label for="rep-q" class="mb-1 block text-xs font-semibold text-on-surface-variant">
+        Buscar factura o cliente
+      </label>
+      <input
+        id="rep-q"
+        type="search"
+        [ngModel]="filtroTexto()"
+        (ngModelChange)="setFiltroTexto($event)"
+        placeholder="Ej. FEV-2026 o Sofía..."
+        class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3.5 text-sm"
+      />
+    </div>
+    <div>
+      <label for="rep-desde" class="mb-1 block text-xs font-semibold text-on-surface-variant">Desde</label>
+      <input
+        id="rep-desde"
+        type="date"
+        [ngModel]="desde()"
+        (ngModelChange)="desde.set($event)"
+        class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+      />
+    </div>
+    <div>
+      <label for="rep-hasta" class="mb-1 block text-xs font-semibold text-on-surface-variant">Hasta</label>
+      <input
+        id="rep-hasta"
+        type="date"
+        [ngModel]="hasta()"
+        (ngModelChange)="hasta.set($event)"
+        class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+      />
+    </div>
+    <div class="sm:col-span-2 lg:w-44">
+      <label for="rep-estado" class="mb-1 block text-xs font-semibold text-on-surface-variant">Estado</label>
+      <select
+        id="rep-estado"
+        [ngModel]="estado()"
+        (ngModelChange)="estado.set($event)"
+        class="min-h-10 w-full rounded-xl border border-outline bg-surface-container-lowest px-3 text-sm"
+      >
+        <option value="">Todos</option>
+        <option value="COMPLETADA">Completadas</option>
+        <option value="ANULADA">Anuladas</option>
+      </select>
+    </div>
+    <button
+      type="button"
+      (click)="buscar()"
+      class="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-primary px-5 text-xs font-semibold text-on-primary sm:col-span-2 lg:w-auto cursor-pointer"
+    >
+      <span class="material-icons-outlined text-base" aria-hidden="true">filter_alt</span>
+      <span>Aplicar filtros</span>
+    </button>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <article class="rounded-2xl bg-surface-container-low p-4">
+      <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Base gravable (Completadas)</p>
+      <p class="mt-2 text-xl font-bold tabular-nums">{{ formatCop(resumen().subtotal) }}</p>
+      <p class="mt-0.5 text-xs text-on-surface-variant">{{ resumen().cantidadCompletadas }} facturas activas</p>
+    </article>
+    <article class="rounded-2xl bg-surface-container-low p-4">
+      <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">IVA generado</p>
+      <p class="mt-2 text-xl font-bold tabular-nums">{{ formatCop(resumen().totalIva) }}</p>
+      <p class="mt-0.5 text-xs text-on-surface-variant">{{ resumen().cantidadAnuladas }} anuladas excluidas</p>
+    </article>
+    <article class="rounded-2xl bg-primary-container p-4 text-on-primary-container">
+      <p class="text-xs font-semibold uppercase tracking-wider opacity-85">Total facturado</p>
+      <p class="mt-2 text-xl font-bold tabular-nums">{{ formatCop(resumen().total) }}</p>
+    </article>
+  </div>
+
+  @if (loading()) {
+    <div class="rounded-2xl bg-surface-container-low p-8 text-center text-sm text-on-surface-variant" aria-busy="true">
+      Cargando reporte...
+    </div>
+  } @else if (error(); as errMsg) {
+    <div role="alert" class="rounded-2xl bg-error-container p-6 text-on-error-container">{{ errMsg }}</div>
+  } @else {
+    <div class="space-y-3 sm:hidden">
+      @for (v of ventasPaginadas(); track v.id) {
+        <article class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold tabular-nums text-on-surface">{{ v.numeroFactura }}</p>
+              <p class="text-xs text-on-surface-variant">{{ v.fechaVenta | date: 'dd/MM/yyyy HH:mm' }}</p>
+            </div>
+            <span
+              class="inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+              [class]="
+                v.estado === 'COMPLETADA'
+                  ? 'bg-success-container text-on-success-container'
+                  : 'bg-error-container text-on-error-container'
+              "
+            >
+              {{ v.estado }}
+            </span>
+          </div>
+
+          <div class="text-xs">
+            <p class="font-semibold text-on-surface">{{ v.clienteNombre }}</p>
+            <p class="text-on-surface-variant">
+              {{ v.metodoPago }} · Base {{ formatCop(v.subtotal) }} · IVA {{ formatCop(v.totalIva) }}
+            </p>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 border-t border-outline-variant pt-2.5">
+            <span class="text-base font-bold tabular-nums text-primary">{{ formatCop(v.totalPagado) }}</span>
+            <button
+              type="button"
+              [disabled]="downloadingId() === v.id"
+              (click)="descargarPdf(v)"
+              class="inline-flex h-9 w-9 items-center justify-center rounded-full text-primary hover:bg-primary-container cursor-pointer"
+              [attr.aria-label]="'Descargar PDF de ' + v.numeroFactura"
+            >
+              <span class="material-icons-outlined text-lg" aria-hidden="true">picture_as_pdf</span>
+            </button>
+          </div>
+        </article>
+      } @empty {
+        <div class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-8 text-center text-sm text-on-surface-variant">
+          Sin ventas para los filtros seleccionados.
+        </div>
+      }
+    </div>
+
+    <div class="hidden sm:block overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest">
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-left text-sm">
+          <thead class="bg-surface-container-low text-xs uppercase tracking-wider text-on-surface-variant">
+            <tr>
+              <th class="px-4 py-3 font-semibold">Factura / Fecha</th>
+              <th class="px-4 py-3 font-semibold">Cliente / Pago</th>
+              <th class="px-4 py-3 font-semibold">Base / IVA</th>
+              <th class="px-4 py-3 font-semibold">Total</th>
+              <th class="px-4 py-3 font-semibold">Estado</th>
+              <th class="px-4 py-3 text-right font-semibold">PDF</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant">
+            @for (v of ventasPaginadas(); track v.id) {
+              <tr class="hover:bg-surface-container-low/50">
+                <td class="px-4 py-3">
+                  <p class="font-semibold tabular-nums text-on-surface">{{ v.numeroFactura }}</p>
+                  <p class="text-xs text-on-surface-variant">{{ v.fechaVenta | date: 'dd/MM/yyyy HH:mm' }}</p>
+                </td>
+                <td class="px-4 py-3">
+                  <p class="font-medium text-on-surface">{{ v.clienteNombre }}</p>
+                  <p class="text-xs text-on-surface-variant">{{ v.metodoPago }}</p>
+                </td>
+                <td class="px-4 py-3 tabular-nums">
+                  <p class="text-on-surface">{{ formatCop(v.subtotal) }}</p>
+                  <p class="text-xs text-on-surface-variant">IVA {{ formatCop(v.totalIva) }}</p>
+                </td>
+                <td class="px-4 py-3 font-bold tabular-nums text-on-surface">{{ formatCop(v.totalPagado) }}</td>
+                <td class="px-4 py-3">
+                  <span
+                    class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                    [class]="
+                      v.estado === 'COMPLETADA'
+                        ? 'bg-success-container text-on-success-container'
+                        : 'bg-error-container text-on-error-container'
+                    "
+                  >
+                    {{ v.estado }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <button
+                    type="button"
+                    [disabled]="downloadingId() === v.id"
+                    (click)="descargarPdf(v)"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-full text-primary hover:bg-primary-container cursor-pointer"
+                    [attr.aria-label]="'Descargar PDF de ' + v.numeroFactura"
+                  >
+                    <span class="material-icons-outlined text-lg" aria-hidden="true">picture_as_pdf</span>
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="px-6 py-12 text-center text-on-surface-variant">
+                  Sin ventas para los filtros seleccionados.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <app-m3-paginator
+      [totalItems]="ventasFiltradas().length"
+      [page]="page()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[10, 25, 50]"
+      itemLabel="facturas"
+      (pageChange)="page.set($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  }
+</section>

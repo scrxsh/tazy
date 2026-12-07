@@ -1,0 +1,426 @@
+<div class="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+  <div
+    class="fixed inset-0 bg-on-surface/50 m3-fade-in"
+    (click)="close()"
+    aria-hidden="true"
+  ></div>
+
+  <section
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="notifications-modal-title"
+    class="relative z-10 flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface-container-low text-on-surface shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl m3-dialog-enter"
+  >
+    <header class="flex items-center justify-between gap-3 border-b border-outline-variant px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-4">
+      <div class="flex min-w-0 items-center gap-3">
+        <span
+          class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container"
+          aria-hidden="true"
+        >
+          <span class="material-icons-outlined text-xl">notifications</span>
+        </span>
+        <div class="min-w-0">
+          <h2 id="notifications-modal-title" class="truncate text-base font-bold text-on-surface sm:text-lg">
+            Centro de Notificaciones
+          </h2>
+          <p class="text-xs text-on-surface-variant">
+            Alertas de inventario crítico, ventas anuladas y eventos del sistema
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="close()"
+        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer"
+        aria-label="Cerrar centro de notificaciones"
+      >
+        <span class="material-icons-outlined text-xl" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <div
+      class="flex flex-nowrap gap-2 overflow-x-auto border-b border-outline-variant bg-surface-container px-4 py-2.5 sm:flex-wrap sm:px-6 sm:py-3 no-scrollbar"
+      role="tablist"
+    >
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="notifications.activeSection() === 'inbox'"
+        (click)="notifications.selectSection('inbox')"
+        class="inline-flex shrink-0 min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors cursor-pointer"
+        [class]="
+          notifications.activeSection() === 'inbox'
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'text-on-surface-variant hover:bg-surface-container-high'
+        "
+      >
+        <span class="material-icons-outlined text-base" aria-hidden="true">inbox</span>
+        <span>Bandeja</span>
+        @if (notifications.unreadCount() > 0) {
+          <span class="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-on-primary tabular-nums">
+            {{ notifications.unreadCount() }}
+          </span>
+        }
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="notifications.activeSection() === 'urgent'"
+        (click)="notifications.selectSection('urgent')"
+        class="inline-flex shrink-0 min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors cursor-pointer"
+        [class]="
+          notifications.activeSection() === 'urgent'
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'text-on-surface-variant hover:bg-surface-container-high'
+        "
+      >
+        <span class="material-icons-outlined text-base" aria-hidden="true">warning_amber</span>
+        <span>Urgentes ({{ notifications.urgentItems().length }})</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="notifications.activeSection() === 'preferences'"
+        (click)="notifications.selectSection('preferences')"
+        class="inline-flex shrink-0 min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors cursor-pointer"
+        [class]="
+          notifications.activeSection() === 'preferences'
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'text-on-surface-variant hover:bg-surface-container-high'
+        "
+      >
+        <span class="material-icons-outlined text-base" aria-hidden="true">tune</span>
+        <span>Preferencias</span>
+      </button>
+    </div>
+
+    <div class="flex-1 space-y-4 overflow-y-auto px-4 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
+      @if (notifications.activeSection() === 'inbox') {
+        <div class="space-y-4 m3-panel-enter">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                (click)="inboxFilter.set('all')"
+                class="min-h-8 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
+                [class]="
+                  inboxFilter() === 'all'
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
+                "
+              >
+                Todas
+              </button>
+              <button
+                type="button"
+                (click)="inboxFilter.set('unread')"
+                class="min-h-8 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
+                [class]="
+                  inboxFilter() === 'unread'
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
+                "
+              >
+                Sin leer
+              </button>
+              <button
+                type="button"
+                (click)="inboxFilter.set('critical')"
+                class="min-h-8 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer"
+                [class]="
+                  inboxFilter() === 'critical'
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
+                "
+              >
+                Críticas
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                (click)="notifications.refresh()"
+                class="inline-flex min-h-8 items-center gap-1 rounded-full border border-outline-variant px-2.5 text-xs font-medium text-on-surface hover:bg-surface-container-high cursor-pointer"
+              >
+                <span class="material-icons-outlined text-sm" aria-hidden="true">refresh</span>
+                <span>Sincronizar</span>
+              </button>
+              <button
+                type="button"
+                (click)="notifications.markAllAsRead()"
+                class="inline-flex min-h-8 items-center gap-1 rounded-full border border-outline-variant px-2.5 text-xs font-medium text-on-surface hover:bg-surface-container-high cursor-pointer"
+              >
+                <span class="material-icons-outlined text-sm" aria-hidden="true">done_all</span>
+                <span>Marcar todas</span>
+              </button>
+              <button
+                type="button"
+                (click)="notifications.restoreDefaults()"
+                class="inline-flex min-h-8 items-center gap-1 rounded-full border border-outline-variant px-2.5 text-xs font-medium text-on-surface hover:bg-surface-container-high cursor-pointer"
+              >
+                <span>Restaurar</span>
+              </button>
+            </div>
+          </div>
+
+          <ul class="space-y-2.5">
+            @for (item of filteredInbox(); track item.id) {
+              <li
+                class="rounded-2xl border p-4 transition-colors"
+                [class]="
+                  item.read
+                    ? 'border-outline-variant bg-surface-container-lowest opacity-85'
+                    : 'border-primary/40 bg-surface-container'
+                "
+              >
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex min-w-0 items-start gap-3">
+                    <span
+                      class="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                      [class]="
+                        item.severity === 'Critica'
+                          ? 'bg-error-container text-on-error-container'
+                          : item.severity === 'Advertencia'
+                            ? 'bg-warning-container text-on-warning-container'
+                            : 'bg-primary-container text-on-primary-container'
+                      "
+                      aria-hidden="true"
+                    >
+                      <span class="material-icons-outlined text-lg">
+                        {{
+                          item.severity === 'Critica'
+                            ? 'error_outline'
+                            : item.severity === 'Advertencia'
+                              ? 'warning_amber'
+                              : 'info'
+                        }}
+                      </span>
+                    </span>
+
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-sm font-bold text-on-surface">{{ item.title }}</p>
+                        @if (!item.read) {
+                          <span class="h-2 w-2 rounded-full bg-primary" title="No leída"></span>
+                        }
+                      </div>
+                      <p class="mt-1 text-xs text-on-surface-variant">{{ item.message }}</p>
+                      <div class="mt-2 flex flex-wrap items-center gap-2">
+                        <span class="rounded-full bg-surface-container-high px-2.5 py-0.5 text-[11px] font-semibold text-on-surface-variant">
+                          {{ item.category }}
+                        </span>
+                        <span class="text-[11px] text-on-surface-variant">{{ item.dateLabel }}</span>
+                        <button
+                          type="button"
+                          (click)="openDestination(item)"
+                          class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer"
+                        >
+                          <span>Ir al módulo</span>
+                          <span class="material-icons-outlined text-sm" aria-hidden="true">open_in_new</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      (click)="notifications.toggleRead(item.id)"
+                      class="inline-flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface cursor-pointer"
+                      [attr.aria-label]="item.read ? 'Marcar como no leída' : 'Marcar como leída'"
+                      [title]="item.read ? 'Marcar como no leída' : 'Marcar como leída'"
+                    >
+                      <span class="material-icons-outlined text-base" aria-hidden="true">
+                        {{ item.read ? 'mark_email_unread' : 'mark_email_read' }}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="notifications.dismiss(item.id)"
+                      class="inline-flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant hover:bg-error-container hover:text-on-error-container cursor-pointer"
+                      aria-label="Descartar notificación"
+                      title="Descartar"
+                    >
+                      <span class="material-icons-outlined text-base" aria-hidden="true">delete_outline</span>
+                    </button>
+                  </div>
+                </div>
+              </li>
+            } @empty {
+              <li class="rounded-2xl border border-outline-variant bg-surface-container p-8 text-center">
+                <span class="material-icons-outlined text-3xl text-on-surface-variant" aria-hidden="true">
+                  notifications_off
+                </span>
+                <p class="mt-2 text-sm font-semibold text-on-surface">No hay notificaciones en este filtro</p>
+                <p class="mt-1 text-xs text-on-surface-variant">
+                  Todo el inventario y las notificaciones están al día.
+                </p>
+              </li>
+            }
+          </ul>
+        </div>
+      } @else if (notifications.activeSection() === 'urgent') {
+        <div class="space-y-3 m3-panel-enter">
+          @for (item of notifications.urgentItems(); track item.id) {
+            <article class="flex items-start justify-between gap-3 rounded-2xl border border-warning/40 bg-surface-container p-4">
+              <div class="min-w-0">
+                <span
+                  class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                  [class]="
+                    item.severity === 'Critica'
+                      ? 'bg-error-container text-on-error-container'
+                      : 'bg-warning-container text-on-warning-container'
+                  "
+                >
+                  {{ item.severity }}
+                </span>
+                <h3 class="mt-2 text-sm font-bold text-on-surface">{{ item.title }}</h3>
+                <p class="mt-1 text-xs text-on-surface-variant">{{ item.message }}</p>
+              </div>
+              <button
+                type="button"
+                (click)="openDestination(item)"
+                class="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-primary px-3.5 text-xs font-semibold text-on-primary hover:opacity-95 cursor-pointer"
+              >
+                <span>Resolver</span>
+              </button>
+            </article>
+          } @empty {
+            <div class="rounded-2xl bg-success-container p-6 text-center text-on-success-container">
+              <span class="material-icons-outlined text-3xl" aria-hidden="true">check_circle</span>
+              <p class="mt-2 text-sm font-bold">Sin alertas críticas o de stock mínimo</p>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="space-y-4 m3-panel-enter">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container p-4">
+              <div>
+                <p class="text-sm font-semibold text-on-surface">Mostrar insignia numérica</p>
+                <p class="text-xs text-on-surface-variant">Indica el total de alertas sin leer sobre la campana.</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                [attr.aria-checked]="notifications.preferences().showBadge"
+                (click)="notifications.updatePreference('showBadge', !notifications.preferences().showBadge)"
+                class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors cursor-pointer"
+                [class]="
+                  notifications.preferences().showBadge
+                    ? 'border-primary bg-primary justify-end'
+                    : 'border-outline bg-surface-container-highest justify-start'
+                "
+                aria-label="Mostrar insignia numérica"
+              >
+                <span
+                  class="mx-1 inline-block h-5 w-5 rounded-full"
+                  [class]="notifications.preferences().showBadge ? 'bg-on-primary' : 'bg-outline'"
+                ></span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container p-4">
+              <div>
+                <p class="text-sm font-semibold text-on-surface">Animar campana con pendientes</p>
+                <p class="text-xs text-on-surface-variant">Agita suavemente la campana cuando existan avisos activos.</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                [attr.aria-checked]="notifications.preferences().animateBell"
+                (click)="notifications.updatePreference('animateBell', !notifications.preferences().animateBell)"
+                class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors cursor-pointer"
+                [class]="
+                  notifications.preferences().animateBell
+                    ? 'border-primary bg-primary justify-end'
+                    : 'border-outline bg-surface-container-highest justify-start'
+                "
+                aria-label="Animar campana con pendientes"
+              >
+                <span
+                  class="mx-1 inline-block h-5 w-5 rounded-full"
+                  [class]="notifications.preferences().animateBell ? 'bg-on-primary' : 'bg-outline'"
+                ></span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container p-4">
+              <div>
+                <p class="text-sm font-semibold text-on-surface">Priorizar avisos críticos</p>
+                <p class="text-xs text-on-surface-variant">Marca los eventos nuevos con prioridad alta automáticamente.</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                [attr.aria-checked]="notifications.preferences().criticalOnly"
+                (click)="notifications.updatePreference('criticalOnly', !notifications.preferences().criticalOnly)"
+                class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors cursor-pointer"
+                [class]="
+                  notifications.preferences().criticalOnly
+                    ? 'border-primary bg-primary justify-end'
+                    : 'border-outline bg-surface-container-highest justify-start'
+                "
+                aria-label="Priorizar avisos críticos"
+              >
+                <span
+                  class="mx-1 inline-block h-5 w-5 rounded-full"
+                  [class]="notifications.preferences().criticalOnly ? 'bg-on-primary' : 'bg-outline'"
+                ></span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container p-4">
+              <div>
+                <p class="text-sm font-semibold text-on-surface">Notificaciones del navegador</p>
+                <p class="text-xs text-on-surface-variant">Solicita permiso del sistema operativo para alertas externas.</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                [attr.aria-checked]="notifications.preferences().browserNotifications"
+                (click)="
+                  notifications.updatePreference(
+                    'browserNotifications',
+                    !notifications.preferences().browserNotifications
+                  )
+                "
+                class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors cursor-pointer"
+                [class]="
+                  notifications.preferences().browserNotifications
+                    ? 'border-primary bg-primary justify-end'
+                    : 'border-outline bg-surface-container-highest justify-start'
+                "
+                aria-label="Notificaciones del navegador"
+              >
+                <span
+                  class="mx-1 inline-block h-5 w-5 rounded-full"
+                  [class]="notifications.preferences().browserNotifications ? 'bg-on-primary' : 'bg-outline'"
+                ></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-start gap-3 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-sm font-bold text-on-surface">Verificar canal de alertas</p>
+              <p class="text-xs text-on-surface-variant">Genera un aviso de prueba inmediato en la bandeja.</p>
+            </div>
+            <button
+              type="button"
+              (click)="notifications.sendTestNotification()"
+              class="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-on-primary hover:opacity-95 cursor-pointer"
+            >
+              <span class="material-icons-outlined text-base" aria-hidden="true">send</span>
+              <span>Enviar aviso de prueba</span>
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+</div>

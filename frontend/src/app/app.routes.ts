@@ -1,49 +1,55 @@
 import { Routes } from '@angular/router';
-
+import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 import { Layout } from './common/layout/layout';
-import { Dashboard } from './pages/dashboard/dashboard';
-import { Productos } from './pages/productos/productos';
-import { Analytics } from './pages/analytics/analytics';
-import { Ventas } from './pages/ventas/ventas';
-import { Usuarios } from './pages/usuarios/usuarios';
-import { Reportes } from './pages/reportes/reportes';
 
 export const routes: Routes = [
-    {
-        path: '',
-        redirectTo: 'dashboard',
-        pathMatch: 'full'
-    },
-    {
-        path: '',
-        component: Layout,
-        children: [
-
-            /* dashboard, analitycs, productos, ventas, usuarios, reportes*/
-            {
-                path: 'dashboard',
-                component: Dashboard
-            },
-            {
-                path: 'analytics',
-                component: Analytics
-            },
-            {
-                path: 'productos',
-                component: Productos
-            },
-            {
-                path: 'ventas',
-                component: Ventas
-            },
-            {
-                path: 'usuarios',
-                component: Usuarios
-            },
-            {
-                path: 'reportes',
-                component: Reportes
-            }
-        ]
-    }
+  {
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/auth/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'register',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/auth/register/register').then((m) => m.Register),
+  },
+  {
+    path: '',
+    component: Layout,
+    canActivate: [authGuard],
+    children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard),
+      },
+      {
+        path: 'productos',
+        loadComponent: () => import('./pages/productos/productos').then((m) => m.Productos),
+      },
+      {
+        path: 'proveedores',
+        loadComponent: () => import('./pages/proveedores/proveedores').then((m) => m.Proveedores),
+      },
+      {
+        path: 'ventas',
+        canActivate: [roleGuard(['ADMIN', 'VENDEDOR'])],
+        loadComponent: () => import('./pages/ventas/ventas').then((m) => m.Ventas),
+      },
+      {
+        path: 'usuarios',
+        loadComponent: () => import('./pages/usuarios/usuarios').then((m) => m.Usuarios),
+      },
+      {
+        path: 'analytics',
+        loadComponent: () => import('./pages/analytics/analytics').then((m) => m.Analytics),
+      },
+      {
+        path: 'reportes',
+        canActivate: [roleGuard(['ADMIN', 'VENDEDOR'])],
+        loadComponent: () => import('./pages/reportes/reportes').then((m) => m.Reportes),
+      },
+    ],
+  },
+  { path: '**', redirectTo: 'dashboard' },
 ];

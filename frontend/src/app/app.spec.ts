@@ -1,23 +1,17 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
+import { provideAllTazyFakes } from './testing/repositories.fake';
 
-describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+describe(App, () => {
+  it('renderiza el contenedor raiz de la aplicacion', async () => {
+    TestBed.configureTestingModule({
       imports: [App],
-    }).compileComponents();
-  });
+      providers: [provideRouter([]), ...provideAllTazyFakes()],
+    });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
+    TestBed.createComponent(App);
 
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, tazy');
+    await expect.poll(() => document.querySelector('router-outlet')).not.toBeNull();
   });
 });

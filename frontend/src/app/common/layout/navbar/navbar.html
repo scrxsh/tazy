@@ -1,21 +1,109 @@
-<nav class="sticky top-0 z-40 backdrop-blur-lg bg-white/80 px-6 py-5 shadow-xl rounded-lg">
-    <div class="flex justify-between items-center">
-    <form class="w-1/2">
-        <div class="relative">
-        <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-            <svg class="w-4 h-4 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M9 17a8 8 0 100-16 8 8 0 000 16z"/>
-            </svg>
-        </div>
-        <input type="search" placeholder="Búsqueda [Ctrl + K]" class="w-full pl-9 pr-3 py-1.5 text-sm text-gray-700 bg-transparent outline-0" />
-        </div>
-    </form>
-    <div class="flex items-center gap-4 text-sm">
-        <span class="material-icons-outlined text-gray-700 text-xl">document_scanner</span>
-        <span class="material-icons-outlined text-gray-700 text-xl">nightlight</span>
-        <span class="material-icons-outlined text-gray-700 text-xl">notifications</span>
-        <span class="material-icons-outlined text-gray-700 text-xl">person</span>
-    </div>
-    </div>
-</nav>
+<header
+  class="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-outline-variant bg-surface-container-low px-3 sm:gap-3 sm:px-6"
+>
+  <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+    <a
+      routerLink="/dashboard"
+      class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary shadow-xs md:hidden"
+      aria-label="Ir al inicio"
+    >
+      <span class="material-icons-outlined text-lg" aria-hidden="true">storefront</span>
+    </a>
 
+    <div class="min-w-0">
+      <div class="flex items-center gap-2">
+        <p class="truncate text-sm font-bold text-on-surface sm:text-base">
+          {{ pageMeta().title }}
+        </p>
+        <span
+          class="hidden lg:inline-flex items-center gap-1 rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] font-medium text-on-surface-variant"
+        >
+          <span class="material-icons-outlined text-xs text-primary" aria-hidden="true">location_on</span>
+          Chiquinquirá, CO
+        </span>
+      </div>
+      <p class="hidden truncate text-xs text-on-surface-variant sm:block">
+        {{ pageMeta().subtitle }}
+      </p>
+    </div>
+  </div>
+
+  <div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+    <button
+      type="button"
+      (click)="theme.toggle()"
+      class="inline-flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer"
+      [attr.aria-label]="theme.dark() ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
+      [title]="theme.dark() ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
+    >
+      @if (theme.dark()) {
+        <span class="material-icons-outlined text-xl m3-icon-swap" aria-hidden="true">light_mode</span>
+      } @else {
+        <span class="material-icons-outlined text-xl m3-icon-swap" aria-hidden="true">dark_mode</span>
+      }
+    </button>
+
+    <button
+      type="button"
+      (click)="openNotifications()"
+      class="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer"
+      aria-label="Abrir centro de notificaciones"
+      title="Notificaciones"
+    >
+      <span
+        class="material-icons-outlined text-xl"
+        [class.m3-bell-shake]="notifPrefs().animateBell"
+        [class.m3-bell-active]="unreadCount() > 0 && notifPrefs().animateBell"
+        aria-hidden="true"
+      >
+        notifications
+      </span>
+      @if (notifPrefs().showBadge && unreadCount() > 0) {
+        <span
+          class="m3-badge-pop absolute -top-0.5 -right-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-error px-1 text-[10px] font-bold text-on-error tabular-nums"
+        >
+          {{ unreadCount() > 9 ? '9+' : unreadCount() }}
+        </span>
+      }
+    </button>
+
+    @if (user(); as current) {
+      <button
+        type="button"
+        (click)="openProfile()"
+        class="inline-flex min-h-10 items-center gap-2 rounded-full bg-surface-container p-1 sm:pl-1.5 sm:pr-3 text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+        aria-label="Abrir perfil y configuración de usuario"
+        title="Perfil y cuenta"
+      >
+        <span
+          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-container text-xs font-bold text-on-primary-container"
+        >
+          {{ userPrefs.initials() }}
+        </span>
+        <span class="hidden text-left sm:block">
+          <span class="block max-w-28 truncate text-xs font-semibold leading-tight text-on-surface">
+            {{ userPrefs.effectiveDisplayName() }}
+          </span>
+          <span class="block text-[10px] font-medium leading-tight text-primary">
+            {{ current.roles.at(0) ?? 'USUARIO' }}
+          </span>
+        </span>
+        <span
+          class="hidden sm:inline material-icons-outlined text-base text-on-surface-variant"
+          aria-hidden="true"
+        >
+          expand_more
+        </span>
+      </button>
+    } @else {
+      <button
+        type="button"
+        (click)="openProfile()"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+        aria-label="Abrir perfil y configuración de usuario"
+      >
+        <span class="material-icons-outlined text-xl" aria-hidden="true">account_circle</span>
+      </button>
+    }
+  </div>
+</header>

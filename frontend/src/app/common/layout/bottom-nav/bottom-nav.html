@@ -1,0 +1,133 @@
+<nav
+  aria-label="Navegación móvil"
+  class="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-outline-variant bg-surface-container text-on-surface pb-[env(safe-area-inset-bottom)]"
+>
+  <div class="grid h-16 grid-cols-5 items-center px-1">
+    @for (item of mobileNav().primary; track item.route) {
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="is-active"
+        #rla="routerLinkActive"
+        (click)="closeMore()"
+        class="group flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-on-surface-variant transition-colors"
+      >
+        <span
+          class="flex h-8 w-12 sm:w-14 items-center justify-center rounded-full transition-colors"
+          [class.bg-secondary-container]="rla.isActive"
+          [class.text-on-secondary-container]="rla.isActive"
+          [class.m3-pill-expand]="rla.isActive"
+        >
+          <span class="material-icons-outlined text-xl" aria-hidden="true">{{ item.icon }}</span>
+        </span>
+        <span
+          class="max-w-full truncate text-[11px] leading-tight tracking-tight"
+          [class.font-semibold]="rla.isActive"
+          [class.text-on-surface]="rla.isActive"
+        >
+          {{ item.shortLabel }}
+        </span>
+      </a>
+    }
+
+    <button
+      type="button"
+      (click)="toggleMore()"
+      [attr.aria-expanded]="moreOpen()"
+      aria-controls="mobile-more-sheet"
+      aria-label="Más opciones y módulos"
+      class="flex flex-col items-center justify-center gap-0.5 py-1 text-on-surface-variant transition-colors cursor-pointer"
+    >
+      <span
+        class="flex h-8 w-14 items-center justify-center rounded-full transition-colors"
+        [class.bg-secondary-container]="moreOpen()"
+        [class.text-on-secondary-container]="moreOpen()"
+        [class.m3-pill-expand]="moreOpen()"
+      >
+        <span class="material-icons-outlined text-xl" aria-hidden="true">apps</span>
+      </span>
+      <span
+        class="text-[11px] leading-tight tracking-tight"
+        [class.font-semibold]="moreOpen()"
+        [class.text-on-surface]="moreOpen()"
+      >
+        Más
+      </span>
+    </button>
+  </div>
+</nav>
+
+@if (moreOpen()) {
+  <div
+    class="md:hidden fixed inset-0 z-50 bg-on-surface/50 m3-fade-in"
+    (click)="closeMore()"
+    aria-hidden="true"
+  ></div>
+
+  <section
+    id="mobile-more-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="mobile-more-title"
+    class="md:hidden fixed bottom-0 inset-x-0 z-50 max-h-[82dvh] overflow-y-auto rounded-t-3xl border-t border-outline-variant bg-surface-container-low text-on-surface px-4 sm:px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl m3-sheet-enter"
+  >
+    <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-outline-variant" aria-hidden="true"></div>
+
+    <div class="mb-4 flex items-center justify-between">
+      <div>
+        <h2 id="mobile-more-title" class="text-base font-bold text-on-surface">Más módulos</h2>
+        <p class="text-xs text-on-surface-variant">Accesos secundarios y utilidades del sistema</p>
+      </div>
+      <button
+        type="button"
+        (click)="closeMore()"
+        class="inline-flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high"
+        aria-label="Cerrar menú adicional"
+      >
+        <span class="material-icons-outlined text-xl" aria-hidden="true">close</span>
+      </button>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      @for (item of mobileNav().secondary; track item.route) {
+        <a
+          [routerLink]="item.route"
+          routerLinkActive="bg-secondary-container text-on-secondary-container font-semibold border-primary/40"
+          (click)="closeMore()"
+          class="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-outline-variant bg-surface-container p-3.5 text-center text-sm text-on-surface hover:bg-surface-container-high transition-colors"
+        >
+          <span class="material-icons-outlined text-2xl text-primary" aria-hidden="true">{{ item.icon }}</span>
+          <span class="text-xs font-medium">{{ item.label }}</span>
+        </a>
+      }
+    </div>
+
+    <div class="mt-4 grid grid-cols-3 gap-2 border-t border-outline-variant pt-4">
+      <button
+        type="button"
+        (click)="openSupport()"
+        class="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-container px-2 text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+      >
+        <span class="material-icons-outlined text-base text-primary" aria-hidden="true">help_outline</span>
+        <span>Soporte</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="openSettings()"
+        class="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-container px-2 text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+      >
+        <span class="material-icons-outlined text-base text-primary" aria-hidden="true">settings</span>
+        <span>Ajustes</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="logout()"
+        class="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-error-container px-2 text-xs font-semibold text-on-error-container hover:opacity-90 transition-opacity cursor-pointer"
+      >
+        <span class="material-icons-outlined text-base" aria-hidden="true">logout</span>
+        <span>Salir</span>
+      </button>
+    </div>
+  </section>
+}
