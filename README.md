@@ -24,6 +24,8 @@ Sistema web de gestión comercial, inventario, punto de venta (POS), facturació
 tazy/
 ├── .env.example
 ├── backend/
+│   ├── Dockerfile
+│   ├── .dockerignore
 │   ├── pom.xml
 │   └── src/
 │       ├── main/
@@ -45,6 +47,8 @@ tazy/
 │       │       └── reports/            # Plantillas JasperReports (.jrxml / .jasper)
 │       └── test/                       # Pruebas unitarias y de seguridad
 ├── frontend/
+│   ├── Dockerfile
+│   ├── .dockerignore
 │   ├── package.json
 │   └── src/app/
 │       ├── common/layout/              # Shell adaptativo (navbar, sidebar, bottom-nav)
@@ -52,7 +56,10 @@ tazy/
 │       ├── pages/                      # Vistas (auth, dashboard, productos, proveedores, ventas, usuarios, analytics, reportes)
 │       ├── shared/                     # Modales accesibles y componentes UI (chart, paginator, snackbar)
 │       └── testing/                    # Fakes y utilidades para pruebas en Vitest
-├── docs/                               # Documentación de API, esquema BD y migración Rust
+├── infrastructure/
+│   ├── .env.example                    # Plantilla de variables para Docker Compose
+│   └── docker-compose.yml              # Orquestación de MySQL, backend y frontend SSR
+├── docs/                               # Documentación de API, esquema BD, Docker y migración Rust
 └── scripts/
     └── seed-curl.sh                    # Carga de datos de prueba vía API REST
 ```
@@ -72,6 +79,37 @@ tazy/
 ### Frontend (`frontend/`)
 - **Angular 21 con SSR, Signals y Material Design 3 en Tailwind CSS 4:** Tokens M3 completos (tema claro y oscuro persistente), navegación adaptativa (rail, drawer y barra inferior móvil) y diálogos nativos `<dialog>` sin dependencias UI externas.
 - **Vistas conectadas al API:** Auth (Login/Registro), Dashboard (KPIs y alertas de stock), Productos (con carga y previsualización de imágenes), Proveedores, Ventas / POS con descarga de factura PDF, Usuarios (Clientes, Empleados y Roles), Analítica ML y Reportes CSV/PDF.
+
+
+
+## Puesta en marcha con Docker (Docker Compose)
+
+### Requisitos previos
+- Docker y Docker Compose
+- JDK 25 y Maven 3.9+ (para compilar el `.jar` del backend antes de construir la imagen)
+
+```bash
+# 1. Configura las variables de entorno para Docker
+cp infrastructure/.env.example infrastructure/.env
+# Genera un JWT_SECRET Base64 >= 256 bits y actualiza infrastructure/.env:
+openssl rand -base64 48
+
+# 2. Compila el backend
+cd backend
+mvn clean package -DskipTests
+cd ..
+
+# 3. Construye y levanta MySQL + Backend + Frontend SSR
+cd infrastructure
+docker compose up --build
+```
+
+Servicios expuestos:
+- **Frontend Angular SSR:** `http://localhost:4200`
+- **Backend REST API:** `http://localhost:8080`
+- **MySQL (`tazy_db`):** `localhost:3307`
+
+Consulta la guía completa en [`docs/infrastructure-docs.md`](docs/infrastructure-docs.md).
 
 
 
@@ -123,6 +161,8 @@ npm run serve:ssr:tazy
 
 ## Documentación y utilidades
 
+- [`docs/infrastructure-docs.md`](docs/infrastructure-docs.md) — Guía detallada de Dockerfiles, Docker Compose, volúmenes y variables de entorno.
+- [`infrastructure/.env.example`](infrastructure/.env.example) — Plantilla de variables de entorno para Docker Compose.
 - [`docs/API_TESTING.md`](docs/API_TESTING.md) — Guía de endpoints, matriz de roles RBAC y pruebas con cURL / Bruno.
 - [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) — Diseño y diagrama entidad-relación de la base de datos.
 - [`docs/rust-migration.md`](docs/rust-migration.md) — Brief técnico de auditoría para la futura migración a Rust Desktop.

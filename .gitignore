@@ -166,3 +166,13 @@ docs/bruno
 # VS Code
 .vscode/
 .agents/
+
+# Mobile (ng-native / Expo)
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/android/
+mobile/ios/
+mobile/.angular/
+
+

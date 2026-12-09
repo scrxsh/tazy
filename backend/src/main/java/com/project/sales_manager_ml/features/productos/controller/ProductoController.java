@@ -60,6 +60,14 @@ public class ProductoController {
         return productoService.actualizar(id, producto, file);
     }
 
+    @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasAnyRole('ADMIN', 'ALMACEN', 'VENDEDOR')")
+    public ProductoResponse actualizarSinImagen(
+            @PathVariable Long id,
+            @Valid @RequestBody ProductoRequest producto) {
+        return productoService.actualizar(id, producto, null);
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'ALMACEN', 'VENDEDOR')")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {

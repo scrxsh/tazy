@@ -1,0 +1,15 @@
+.git
+.gitignore
+.idea
+.vscode
+
+src/
+uploads/
+*.md
+README*
+Dockerfile
+docker-compose*.yml
+
+target/*.original
+target/*-sources.jar
+target/*-javadoc.jar

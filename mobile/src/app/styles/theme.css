@@ -1,0 +1,120 @@
+:root {
+  --md-sys-color-primary: #2653b5;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #dbe1ff;
+  --md-sys-color-on-primary-container: #00174b;
+
+  --md-sys-color-secondary: #565e71;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #dae2f9;
+  --md-sys-color-on-secondary-container: #131c2b;
+
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #410002;
+
+  --md-sys-color-surface: #faf8ff;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f4f3fa;
+  --md-sys-color-surface-container: #eeedf4;
+  --md-sys-color-surface-container-high: #e8e7ef;
+
+  --md-sys-color-on-surface: #1a1b21;
+  --md-sys-color-on-surface-variant: #44464f;
+  --md-sys-color-outline: #757780;
+  --md-sys-color-outline-variant: #c5c6d0;
+
+  --md-sys-color-success: #146c2e;
+  --md-sys-color-on-success: #ffffff;
+  --md-sys-color-success-container: #c4eed0;
+  --md-sys-color-on-success-container: #072711;
+
+  --md-sys-color-warning: #8f4c00;
+  --md-sys-color-on-warning: #ffffff;
+  --md-sys-color-warning-container: #ffdcc2;
+  --md-sys-color-on-warning-container: #2e1500;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --md-sys-color-primary: #b4c5ff;
+    --md-sys-color-on-primary: #002a78;
+    --md-sys-color-primary-container: #003ea8;
+    --md-sys-color-on-primary-container: #dbe1ff;
+
+    --md-sys-color-secondary: #bec6dc;
+    --md-sys-color-on-secondary: #283041;
+    --md-sys-color-secondary-container: #3f4759;
+    --md-sys-color-on-secondary-container: #dae2f9;
+
+    --md-sys-color-error: #ffb4ab;
+    --md-sys-color-on-error: #690005;
+    --md-sys-color-error-container: #93000a;
+    --md-sys-color-on-error-container: #ffdad6;
+
+    --md-sys-color-surface: #121318;
+    --md-sys-color-surface-container-lowest: #0d0e13;
+    --md-sys-color-surface-container-low: #1a1b21;
+    --md-sys-color-surface-container: #1e1f25;
+    --md-sys-color-surface-container-high: #292a30;
+
+    --md-sys-color-on-surface: #e2e2e9;
+    --md-sys-color-on-surface-variant: #c5c6d0;
+    --md-sys-color-outline: #8f9099;
+    --md-sys-color-outline-variant: #44464f;
+
+    --md-sys-color-success: #82d99a;
+    --md-sys-color-on-success: #003914;
+    --md-sys-color-success-container: #005321;
+    --md-sys-color-on-success-container: #c4eed0;
+
+    --md-sys-color-warning: #ffb77c;
+    --md-sys-color-on-warning: #4c2700;
+    --md-sys-color-warning-container: #6d3a00;
+    --md-sys-color-on-warning-container: #ffdcc2;
+  }
+}
+
+.tazy-toast-host {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 92px;
+  z-index: 100;
+}
+
+.tazy-toast-pill {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background-color: #2f3036;
+  border-width: 1px;
+  border-color: var(--md-sys-color-outline-variant);
+}
+
+.tazy-toast-pill--success {
+  background-color: var(--md-sys-color-success);
+}
+
+.tazy-toast-pill--error {
+  background-color: var(--md-sys-color-error);
+}
+
+.tazy-toast-text {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.tazy-toast-pill--success .tazy-toast-text {
+  color: var(--md-sys-color-on-success);
+}
+
+.tazy-toast-pill--error .tazy-toast-text {
+  color: var(--md-sys-color-on-error);
+}
